@@ -1,0 +1,249 @@
+{
+  "info": {
+    "name": "TÜBİTAK 2209-A — Güvenli Ebeveyn-Çocuk İletişim ve Adaptif Gelişim API",
+    "_postman_id": "7b2e19c4-2209-4a10-9c88-parentchildapi",
+    "description": "İnternet Tabanlı Programlama & TÜBİTAK 2209-A REST API doğrulama koleksiyonu. Otomatik JWT ve ID aktarım scriptlerini içerir.",
+    "schema": "https://schema.getpostman.com/json/collection/v2.1.0/collection.json"
+  },
+  "variable": [
+    { "key": "baseUrl", "value": "http://localhost:4000" },
+    { "key": "parentToken", "value": "" },
+    { "key": "deviceToken", "value": "" },
+    { "key": "childId", "value": "" },
+    { "key": "pairingCode", "value": "" },
+    { "key": "contactId", "value": "" }
+  ],
+  "item": [
+    {
+      "name": "1. Health & WebRTC Config",
+      "item": [
+        {
+          "name": "GET Health Check",
+          "request": { "method": "GET", "url": "{{baseUrl}}/api/health" }
+        },
+        {
+          "name": "GET WebRTC ICE Servers",
+          "request": {
+            "method": "GET",
+            "header": [{ "key": "Authorization", "value": "Bearer {{parentToken}}" }],
+            "url": "{{baseUrl}}/api/webrtc/ice-servers"
+          }
+        }
+      ]
+    },
+    {
+      "name": "2. Auth & KVKK Consent",
+      "item": [
+        {
+          "name": "POST Register Parent",
+          "event": [
+            {
+              "listen": "test",
+              "script": {
+                "type": "text/javascript",
+                "exec": [
+                  "const res = pm.response.json();",
+                  "if (res.token) pm.collectionVariables.set('parentToken', res.token);"
+                ]
+              }
+            }
+          ],
+          "request": {
+            "method": "POST",
+            "header": [{ "key": "Content-Type", "value": "application/json" }],
+            "body": {
+              "mode": "raw",
+              "raw": "{\n  \"email\": \"anne@example.com\",\n  \"password\": \"Password123\",\n  \"pin\": \"1234\",\n  \"displayName\": \"Anne\",\n  \"kvkkConsent\": true\n}"
+            },
+            "url": "{{baseUrl}}/api/auth/register"
+          }
+        },
+        {
+          "name": "POST Login Parent",
+          "event": [
+            {
+              "listen": "test",
+              "script": {
+                "type": "text/javascript",
+                "exec": [
+                  "const res = pm.response.json();",
+                  "if (res.token) pm.collectionVariables.set('parentToken', res.token);"
+                ]
+              }
+            }
+          ],
+          "request": {
+            "method": "POST",
+            "header": [{ "key": "Content-Type", "value": "application/json" }],
+            "body": {
+              "mode": "raw",
+              "raw": "{\n  \"email\": \"anne@example.com\",\n  \"password\": \"Password123\"\n}"
+            },
+            "url": "{{baseUrl}}/api/auth/login"
+          }
+        },
+        {
+          "name": "POST Verify Kiosk Exit PIN",
+          "request": {
+            "method": "POST",
+            "header": [
+              { "key": "Authorization", "value": "Bearer {{parentToken}}" },
+              { "key": "Content-Type", "value": "application/json" }
+            ],
+            "body": { "mode": "raw", "raw": "{\n  \"pin\": \"1234\"\n}" },
+            "url": "{{baseUrl}}/api/auth/verify-pin"
+          }
+        },
+        {
+          "name": "GET Current Parent Profile",
+          "request": {
+            "method": "GET",
+            "header": [{ "key": "Authorization", "value": "Bearer {{parentToken}}" }],
+            "url": "{{baseUrl}}/api/auth/me"
+          }
+        }
+      ]
+    },
+    {
+      "name": "3. Child Profile & Device Pairing",
+      "item": [
+        {
+          "name": "POST Create Child Profile",
+          "event": [
+            {
+              "listen": "test",
+              "script": {
+                "type": "text/javascript",
+                "exec": [
+                  "const res = pm.response.json();",
+                  "if (res.child && res.child.id) pm.collectionVariables.set('childId', res.child.id);"
+                ]
+              }
+            }
+          ],
+          "request": {
+            "method": "POST",
+            "header": [
+              { "key": "Authorization", "value": "Bearer {{parentToken}}" },
+              { "key": "Content-Type", "value": "application/json" }
+            ],
+            "body": {
+              "mode": "raw",
+              "raw": "{\n  \"nickname\": \"Efe\",\n  \"ageGroup\": \"6-8\",\n  \"dailyLimitMinutes\": 45\n}"
+            },
+            "url": "{{baseUrl}}/api/pairing/children"
+          }
+        },
+        {
+          "name": "POST Generate 6-Digit Pairing Code",
+          "event": [
+            {
+              "listen": "test",
+              "script": {
+                "type": "text/javascript",
+                "exec": [
+                  "const res = pm.response.json();",
+                  "if (res.code) pm.collectionVariables.set('pairingCode', res.code);"
+                ]
+              }
+            }
+          ],
+          "request": {
+            "method": "POST",
+            "header": [
+              { "key": "Authorization", "value": "Bearer {{parentToken}}" },
+              { "key": "Content-Type", "value": "application/json" }
+            ],
+            "body": { "mode": "raw", "raw": "{\n  \"childId\": \"{{childId}}\"\n}" },
+            "url": "{{baseUrl}}/api/pairing/generate"
+          }
+        },
+        {
+          "name": "POST Claim Pairing Code (Child Tablet)",
+          "event": [
+            {
+              "listen": "test",
+              "script": {
+                "type": "text/javascript",
+                "exec": [
+                  "const res = pm.response.json();",
+                  "if (res.deviceToken) pm.collectionVariables.set('deviceToken', res.deviceToken);"
+                ]
+              }
+            }
+          ],
+          "request": {
+            "method": "POST",
+            "header": [{ "key": "Content-Type", "value": "application/json" }],
+            "body": { "mode": "raw", "raw": "{\n  \"code\": \"{{pairingCode}}\"\n}" },
+            "url": "{{baseUrl}}/api/pairing/claim"
+          }
+        }
+      ]
+    },
+    {
+      "name": "4. Approved Contacts, Adaptive Engine, ScreenTime & Analytics",
+      "item": [
+        {
+          "name": "GET Child Approved Contacts",
+          "request": {
+            "method": "GET",
+            "header": [{ "key": "Authorization", "value": "Bearer {{deviceToken}}" }],
+            "url": "{{baseUrl}}/api/contacts"
+          }
+        },
+        {
+          "name": "GET Next Adaptive Task",
+          "request": {
+            "method": "GET",
+            "header": [{ "key": "Authorization", "value": "Bearer {{deviceToken}}" }],
+            "url": "{{baseUrl}}/api/adaptive/next-task?category=ATTENTION"
+          }
+        },
+        {
+          "name": "POST Submit Adaptive Game Result",
+          "request": {
+            "method": "POST",
+            "header": [
+              { "key": "Authorization", "value": "Bearer {{deviceToken}}" },
+              { "key": "Content-Type", "value": "application/json" }
+            ],
+            "body": {
+              "mode": "raw",
+              "raw": "{\n  \"category\": \"ATTENTION\",\n  \"isCorrect\": true,\n  \"reactionTimeMs\": 2800\n}"
+            },
+            "url": "{{baseUrl}}/api/adaptive/submit"
+          }
+        },
+        {
+          "name": "GET ScreenTime Status",
+          "request": {
+            "method": "GET",
+            "header": [{ "key": "Authorization", "value": "Bearer {{deviceToken}}" }],
+            "url": "{{baseUrl}}/api/screentime/{{childId}}"
+          }
+        },
+        {
+          "name": "POST Claim Positive Transition Bonus (+5 min)",
+          "request": {
+            "method": "POST",
+            "header": [
+              { "key": "Authorization", "value": "Bearer {{deviceToken}}" },
+              { "key": "Content-Type", "value": "application/json" }
+            ],
+            "body": { "mode": "raw", "raw": "{\n  \"bonusMinutes\": 5\n}" },
+            "url": "{{baseUrl}}/api/screentime/{{childId}}/bonus"
+          }
+        },
+        {
+          "name": "GET Parent 14-Day Analytics Dashboard",
+          "request": {
+            "method": "GET",
+            "header": [{ "key": "Authorization", "value": "Bearer {{parentToken}}" }],
+            "url": "{{baseUrl}}/api/analytics/{{childId}}"
+          }
+        }
+      ]
+    }
+  ]
+}
