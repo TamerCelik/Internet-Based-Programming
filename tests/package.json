@@ -1,0 +1,24 @@
+{
+  "name": "ibp-tests",
+  "version": "1.0.0",
+  "private": true,
+  "description": "Automated Unit, REST API, KVKK/Security, WebRTC Performance, and Playwright E2E Test Suite",
+  "scripts": {
+    "test": "vitest run",
+    "test:ci": "vitest run",
+    "test:unit": "vitest run backend/adaptive.engine.test.ts",
+    "test:api": "vitest run backend/",
+    "test:security": "vitest run security/",
+    "test:perf": "vitest run performance/",
+    "test:e2e": "playwright test"
+  },
+  "devDependencies": {
+    "@playwright/test": "^1.51.0",
+    "@types/node": "^22.14.0",
+    "@types/supertest": "^6.0.2",
+    "socket.io-client": "^4.8.1",
+    "supertest": "^7.0.0",
+    "typescript": "^5.8.2",
+    "vitest": "^3.0.7"
+  }
+}
