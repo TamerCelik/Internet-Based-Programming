@@ -1,0 +1,149 @@
+name: CI Quality, Tests & E2E Pipeline
+
+on:
+  push:
+    branches:
+      - main
+      - develop
+      - 'feat/**'
+      - 'fix/**'
+      - 'test/**'
+      - 'ci/**'
+      - 'docs/**'
+  pull_request:
+    branches:
+      - main
+      - develop
+
+concurrency:
+  group: ${{ github.workflow }}-${{ github.ref }}
+  cancel-in-progress: true
+
+jobs:
+  backend-and-api-tests:
+    name: SOLID Line Limit, Backend & Automated Tests
+    runs-on: ubuntu-latest
+
+    services:
+      postgres:
+        image: postgres:16-alpine
+        env:
+          POSTGRES_USER: postgres
+          POSTGRES_PASSWORD: postgres_dev_password
+          POSTGRES_DB: parent_child_platform
+        ports:
+          - 5432:5432
+        options: >-
+          --health-cmd pg_isready
+          --health-interval 5s
+          --health-timeout 5s
+          --health-retries 10
+
+    env:
+      NODE_ENV: test
+      PORT: 4000
+      DATABASE_URL: postgresql://postgres:postgres_dev_password@localhost:5432/parent_child_platform?schema=public
+      JWT_SECRET: ci-test-parent-jwt-secret-minimum-32-characters
+      DEVICE_JWT_SECRET: ci-test-device-jwt-secret-minimum-32-characters
+      CORS_ORIGIN: http://localhost:5173
+
+    steps:
+      - name: Checkout Repository
+        uses: actions/checkout@v4
+
+      - name: Setup Node.js 20
+        uses: actions/setup-node@v4
+        with:
+          node-version: '20'
+          cache: 'npm'
+          cache-dependency-path: backend/package-lock.json
+
+      - name: Enforce <= 300 Lines Per File Rule
+        run: node scripts/check-line-limit.mjs
+
+      - name: Install Backend Dependencies
+        working-directory: backend
+        run: npm ci
+
+      - name: Generate Prisma Client & Sync Schema
+        working-directory: backend
+        run: |
+          npx prisma generate
+          npx prisma db push
+
+      - name: Backend TypeScript Strict Check & Build
+        working-directory: backend
+        run: |
+          npm run typecheck
+          npm run build
+
+      - name: Check if Test Suite Exists
+        id: check_tests
+        run: |
+          if [ -f "tests/package.json" ]; then
+            echo "exists=true" >> "$GITHUB_OUTPUT"
+          else
+            echo "exists=false" >> "$GITHUB_OUTPUT"
+          fi
+
+      - name: Run Unit, API, Security & Performance Tests
+        if: steps.check_tests.outputs.exists == 'true'
+        working-directory: tests
+        run: |
+          npm install
+          npm run test:ci
+
+  frontend-and-e2e:
+    name: Frontend PWA Build & Playwright E2E
+    runs-on: ubuntu-latest
+    needs: backend-and-api-tests
+
+    steps:
+      - name: Checkout Repository
+        uses: actions/checkout@v4
+
+      - name: Check Frontend & Playwright Presence
+        id: check_fe
+        run: |
+          if [ -f "frontend/package.json" ]; then
+            echo "fe_exists=true" >> "$GITHUB_OUTPUT"
+          else
+            echo "fe_exists=false" >> "$GITHUB_OUTPUT"
+          fi
+          if [ -f "frontend/package.json" ] && [ -f "tests/playwright.config.ts" ]; then
+            echo "e2e_exists=true" >> "$GITHUB_OUTPUT"
+          else
+            echo "e2e_exists=false" >> "$GITHUB_OUTPUT"
+          fi
+
+      - name: Setup Node.js 20
+        if: steps.check_fe.outputs.fe_exists == 'true'
+        uses: actions/setup-node@v4
+        with:
+          node-version: '20'
+
+      - name: Install, Typecheck & Build Frontend PWA
+        if: steps.check_fe.outputs.fe_exists == 'true'
+        working-directory: frontend
+        run: |
+          npm install
+          npm run typecheck
+          npm run build
+
+      - name: Install Backend & Test Runners for E2E
+        if: steps.check_fe.outputs.e2e_exists == 'true'
+        run: |
+          npm --prefix backend ci
+          npx --prefix backend prisma generate
+          npm --prefix tests install
+          npx --prefix tests playwright install --with-deps chromium
+
+      - name: Execute End-to-End Playwright Suite
+        if: steps.check_fe.outputs.e2e_exists == 'true'
+        working-directory: tests
+        env:
+          USE_IN_MEMORY_DB: 'true'
+          JWT_SECRET: ci-e2e-parent-jwt-secret-minimum-32-characters
+          DEVICE_JWT_SECRET: ci-e2e-device-jwt-secret-minimum-32-characters
+          CORS_ORIGIN: http://localhost:5173
+        run: npm run test:e2e
