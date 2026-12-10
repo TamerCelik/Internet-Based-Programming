@@ -1,0 +1,17 @@
+{
+  "name": "Güvenli Ebeveyn-Çocuk Tek Tık İletişim & Gelişim",
+  "short_name": "TekTıkÇocuk",
+  "description": "Telefon hattı gerektirmeyen tek tıkla güvenli görüntülü iletişim ve uyarlanabilir kişisel gelişim PWA platformu",
+  "start_url": "/",
+  "display": "standalone",
+  "background_color": "#f0fdfa",
+  "theme_color": "#0f766e",
+  "orientation": "any",
+  "icons": [
+    {
+      "src": "data:image/svg+xml,<svg xmlns='http://www.w3.org/2000/svg' viewBox='0 0 128 128'><rect width='128' height='128' rx='28' fill='%230f766e'/><circle cx='64' cy='52' r='22' fill='%23ffffff'/><path d='M28 106c6-20 66-20 72 0' fill='%23ffffff'/></svg>",
+      "sizes": "192x192",
+      "type": "image/svg+xml"
+    }
+  ]
+}
