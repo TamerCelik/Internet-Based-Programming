@@ -1,0 +1,1930 @@
+<!DOCTYPE html>
+<html lang="tr">
+<head>
+    <meta charset="UTF-8">
+    <meta name="viewport" content="width=device-width, initial-scale=1.0, maximum-scale=1.0, user-scalable=no">
+    <title>KidCont | Güvenli Ebeveyn-Çocuk İletişim & Gelişim Platformu</title>
+    <link rel="preconnect" href="https://fonts.googleapis.com">
+    <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
+    <link href="https://fonts.googleapis.com/css2?family=Fredoka:wght@400;500;600;700&family=Plus+Jakarta+Sans:wght@500;600;700;800&display=swap" rel="stylesheet">
+    <script src="https://cdn.tailwindcss.com"></script>
+    <script>
+        tailwind.config = {
+            darkMode: 'class',
+            theme: {
+                extend: {
+                    fontFamily: {
+                        display: ['Fredoka', 'cursive', 'sans-serif'],
+                        sans: ['Plus Jakarta Sans', 'sans-serif'],
+                    },
+                    colors: {
+                        brandSky: '#3B82F6',
+                        brandMint: '#10B981',
+                        brandSun: '#F59E0B',
+                        brandCoral: '#EF4444',
+                        brandGrape: '#8B5CF6',
+                    }
+                }
+            }
+        }
+    </script>
+    <style>
+        :root {
+            --bg-app: #F0F6FC;
+            --bg-surface: #FFFFFF;
+            --bg-card: #F8FAFC;
+            --bg-kid: #FFFDF7;
+            --text-main: #0F172A;
+            --text-muted: #475569;
+            --border-color: #E2E8F0;
+            --shadow-soft: 0 12px 30px -8px rgba(15, 23, 42, 0.08);
+        }
+
+        html.dark {
+            --bg-app: #090D16;
+            --bg-surface: #111827;
+            --bg-card: #1E293B;
+            --bg-kid: #0F172A;
+            --text-main: #F8FAFC;
+            --text-muted: #94A3B8;
+            --border-color: #334155;
+            --shadow-soft: 0 14px 34px -8px rgba(0, 0, 0, 0.55);
+        }
+
+        body {
+            background-color: var(--bg-app);
+            color: var(--text-main);
+            font-family: 'Plus Jakarta Sans', sans-serif;
+            transition: background-color 0.25s ease, color 0.25s ease;
+            -webkit-tap-highlight-color: transparent;
+            user-select: none;
+        }
+
+        .theme-surface {
+            background-color: var(--bg-surface);
+            border-color: var(--border-color);
+            box-shadow: var(--shadow-soft);
+        }
+
+        .theme-card {
+            background-color: var(--bg-card);
+            border-color: var(--border-color);
+        }
+
+        .theme-kid-bg {
+            background-color: var(--bg-kid);
+        }
+
+        .font-fredoka {
+            font-family: 'Fredoka', sans-serif;
+        }
+
+        /* Dokunmatik şişkin butonlar */
+        .bubbly-btn {
+            transition: transform 0.14s cubic-bezier(0.34, 1.56, 0.64, 1), box-shadow 0.14s ease;
+        }
+        .bubbly-btn:active {
+            transform: scale(0.96) translateY(3px);
+        }
+
+        /* QR Tarama Lazer Animasyonu */
+        @keyframes scanLine {
+            0%, 100% { top: 8%; }
+            50% { top: 88%; }
+        }
+        .qr-laser {
+            position: absolute;
+            left: 6%;
+            right: 6%;
+            height: 4px;
+            background: linear-gradient(90deg, transparent, #10B981, #34D399, #10B981, transparent);
+            box-shadow: 0 0 12px #10B981;
+            border-radius: 99px;
+            animation: scanLine 2.2s ease-in-out infinite;
+        }
+
+        @keyframes floatSlow {
+            0%, 100% { transform: translateY(0px); }
+            50% { transform: translateY(-7px); }
+        }
+        .animate-float {
+            animation: floatSlow 3.4s ease-in-out infinite;
+        }
+
+        @keyframes popIn {
+            0% { transform: scale(0.85); opacity: 0; }
+            100% { transform: scale(1); opacity: 1; }
+        }
+        .animate-pop {
+            animation: popIn 0.28s cubic-bezier(0.34, 1.56, 0.64, 1) forwards;
+        }
+
+        .confetti {
+            position: fixed;
+            width: 11px;
+            height: 11px;
+            border-radius: 3px;
+            pointer-events: none;
+            z-index: 9999;
+            animation: confettiFall 2.1s ease-out forwards;
+        }
+        @keyframes confettiFall {
+            0% { transform: translateY(-20px) rotate(0deg); opacity: 1; }
+            100% { transform: translateY(100vh) rotate(720deg); opacity: 0; }
+        }
+    </style>
+</head>
+<body class="min-h-screen flex flex-col">
+
+    <!-- GLOBAL TOAST BİLDİRİM KUTUSU (alert() yerine) -->
+    <div id="toastContainer" class="fixed top-4 right-4 z-[100] flex flex-col gap-2 pointer-events-none max-w-sm w-full px-4 sm:px-0"></div>
+
+    <!-- ==========================================================================
+         EKRAN 1: AÇILIŞ & ROL SEÇİM EKRANI (LANDING / ROLE SELECTION)
+         ========================================================================== -->
+    <section id="view-landing" class="flex-1 flex flex-col justify-between max-w-6xl w-full mx-auto px-4 sm:px-6 py-5 sm:py-8">
+        
+        <!-- Üst Header: Marka ve Tema Değiştirici -->
+        <header class="flex items-center justify-between gap-3">
+            <div class="flex items-center gap-3">
+                <div class="w-11 h-11 sm:w-12 sm:h-12 rounded-2xl bg-gradient-to-br from-blue-500 to-indigo-600 text-white flex items-center justify-center font-fredoka text-2xl font-bold shadow-lg shadow-blue-500/25">
+                    K
+                </div>
+                <div>
+                    <div class="flex items-center gap-2">
+                        <span class="font-fredoka text-xl sm:text-2xl font-bold tracking-tight">KidCont</span>
+                        <span class="text-[11px] font-extrabold px-2.5 py-0.5 rounded-full bg-emerald-500/15 text-emerald-600 dark:text-emerald-400 border border-emerald-500/30">v1.0 • KVKK Uyumlu</span>
+                    </div>
+                    <p class="text-xs text-slate-500 dark:text-slate-400 font-medium hidden sm:block">Güvenli Aile İletişimi ve Uyarlanabilir Kişisel Gelişim Platformu</p>
+                </div>
+            </div>
+
+            <!-- Canlı Tema Seçici (Sistem / Açık / Koyu) -->
+            <div class="flex items-center gap-1 theme-surface border p-1 rounded-2xl">
+                <button onclick="setThemePreference('system')" data-theme-btn="system" class="px-2.5 sm:px-3 py-1.5 rounded-xl text-xs font-bold transition">💻 Sistem</button>
+                <button onclick="setThemePreference('light')" data-theme-btn="light" class="px-2.5 sm:px-3 py-1.5 rounded-xl text-xs font-bold transition">☀️ Açık</button>
+                <button onclick="setThemePreference('dark')" data-theme-btn="dark" class="px-2.5 sm:px-3 py-1.5 rounded-xl text-xs font-bold transition">🌙 Koyu</button>
+            </div>
+        </header>
+
+        <!-- Orta Hero & Rol Seçim Kartları -->
+        <div class="my-auto py-6 sm:py-10">
+            <div class="text-center max-w-3xl mx-auto mb-8 sm:mb-10">
+                <span class="inline-flex items-center gap-2 px-3.5 py-1.5 rounded-full text-xs font-extrabold bg-blue-500/10 text-blue-600 dark:text-blue-400 border border-blue-500/20 mb-3">
+                    <span>📱 iOS • Android • iPad • Web Uyumlu</span>
+                </span>
+                <h1 class="font-fredoka text-3xl sm:text-5xl font-bold leading-tight mb-3">
+                    SIM Kart Gerektirmeyen <span class="text-transparent bg-clip-text bg-gradient-to-r from-blue-500 via-indigo-500 to-emerald-500">Tek Tıkla Güvenli</span> Aile İletişimi
+                </h1>
+                <p class="text-sm sm:text-base text-slate-600 dark:text-slate-300 font-medium max-w-2xl mx-auto">
+                    Çocuklarınızın tabletlerinden yalnızca onayladığınız kişilere tek dokunuşla ulaşmasını sağlayın; ekran sürelerini uyarlanabilir zekâ oyunlarıyla kişisel gelişime dönüştürün.
+                </p>
+            </div>
+
+            <!-- İKİ BÜYÜK ROL SEÇİM KARTI -->
+            <div class="grid grid-cols-1 md:grid-cols-2 gap-5 sm:gap-7 max-w-4xl mx-auto">
+                
+                <!-- SEÇENEK 1: EBEVEYN GİRİŞİ -->
+                <button onclick="openView('parent-auth')" class="bubbly-btn text-left theme-surface border-2 hover:border-blue-500 rounded-[2rem] p-6 sm:p-8 flex flex-col justify-between group transition-all">
+                    <div>
+                        <div class="flex items-center justify-between mb-5">
+                            <div class="w-16 h-16 rounded-2xl bg-blue-500/15 text-blue-600 dark:text-blue-400 flex items-center justify-center text-3xl group-hover:scale-110 transition-transform">
+                                🛡️
+                            </div>
+                            <span class="text-xs font-extrabold uppercase tracking-wider px-3 py-1 rounded-full bg-blue-500/10 text-blue-600 dark:text-blue-400">Yönetim & Kontrol</span>
+                        </div>
+                        <h2 class="font-fredoka text-2xl sm:text-3xl font-bold mb-2">Ebeveyn Girişi</h2>
+                        <p class="text-sm text-slate-600 dark:text-slate-300 font-medium leading-relaxed mb-6">
+                            Onaylı kişi listesi oluşturun, fotoğraf ekleyin, ekran süresi sınırlarını belirleyin, QR kod üretin ve çocuğunuzun gelişim raporlarını izleyin.
+                        </p>
+                    </div>
+                    <div class="w-full py-3.5 px-5 rounded-2xl bg-blue-600 group-hover:bg-blue-500 text-white font-bold text-center flex items-center justify-center gap-2 shadow-lg shadow-blue-600/25">
+                        <span>Ebeveyn Olarak Devam Et</span>
+                        <span>→</span>
+                    </div>
+                </button>
+
+                <!-- SEÇENEK 2: ÇOCUK GİRİŞİ (TABLET / KIOSK) -->
+                <button onclick="openView('kid-activation')" class="bubbly-btn text-left theme-surface border-2 hover:border-emerald-500 rounded-[2rem] p-6 sm:p-8 flex flex-col justify-between group transition-all">
+                    <div>
+                        <div class="flex items-center justify-between mb-5">
+                            <div class="w-16 h-16 rounded-2xl bg-emerald-500/15 text-emerald-600 dark:text-emerald-400 flex items-center justify-center text-3xl group-hover:scale-110 transition-transform">
+                                🧸
+                            </div>
+                            <span class="text-xs font-extrabold uppercase tracking-wider px-3 py-1 rounded-full bg-emerald-500/10 text-emerald-600 dark:text-emerald-400">Kilitli Kiosk Modu</span>
+                        </div>
+                        <h2 class="font-fredoka text-2xl sm:text-3xl font-bold mb-2">Çocuk Girişi (Tablet / iPad)</h2>
+                        <p class="text-sm text-slate-600 dark:text-slate-300 font-medium leading-relaxed mb-6">
+                            Ebeveyn QR kodunu okutarak veya hesap bilgisiyle cihazı güvenli çocuk moduna kilitleyin. Çıkış yalnızca ebeveyn şifresiyle mümkündür.
+                        </p>
+                    </div>
+                    <div class="w-full py-3.5 px-5 rounded-2xl bg-emerald-600 group-hover:bg-emerald-500 text-white font-bold text-center flex items-center justify-center gap-2 shadow-lg shadow-emerald-600/25">
+                        <span>Çocuk Cihazını Başlat</span>
+                        <span>→</span>
+                    </div>
+                </button>
+            </div>
+
+            <!-- 4 Temel Özellik Özeti -->
+            <div class="grid grid-cols-2 lg:grid-cols-4 gap-3 sm:gap-4 max-w-4xl mx-auto mt-7">
+                <div class="theme-surface border rounded-2xl p-3.5 flex items-center gap-3">
+                    <span class="text-2xl">📶</span>
+                    <div>
+                        <h4 class="font-bold text-xs sm:text-sm">SIM Kart Gerekmez</h4>
+                        <p class="text-[11px] text-slate-500 dark:text-slate-400">Yalnızca Wi-Fi ile çalışır</p>
+                    </div>
+                </div>
+                <div class="theme-surface border rounded-2xl p-3.5 flex items-center gap-3">
+                    <span class="text-2xl">🔐</span>
+                    <div>
+                        <h4 class="font-bold text-xs sm:text-sm">Şifreli WebRTC</h4>
+                        <p class="text-[11px] text-slate-500 dark:text-slate-400">Sunucuda kayıt tutulmaz</p>
+                    </div>
+                </div>
+                <div class="theme-surface border rounded-2xl p-3.5 flex items-center gap-3">
+                    <span class="text-2xl">🧠</span>
+                    <div>
+                        <h4 class="font-bold text-xs sm:text-sm">Adaptif Oyunlar</h4>
+                        <p class="text-[11px] text-slate-500 dark:text-slate-400">Çözdükçe +süre kazanır</p>
+                    </div>
+                </div>
+                <div class="theme-surface border rounded-2xl p-3.5 flex items-center gap-3">
+                    <span class="text-2xl">🔒</span>
+                    <div>
+                        <h4 class="font-bold text-xs sm:text-sm">PIN Kiosk Kilidi</h4>
+                        <p class="text-[11px] text-slate-500 dark:text-slate-400">İzinsiz çıkış engelli</p>
+                    </div>
+                </div>
+            </div>
+        </div>
+
+        <footer class="text-center text-xs text-slate-500 dark:text-slate-400 font-medium">
+            © 2026 KidCont • Çocuklar İçin Güvenli İletişim ve Kişisel Gelişim Platformu • KVKK Uyumlu
+        </footer>
+    </section>
+
+    <!-- ==========================================================================
+         EKRAN 2: EBEVEYN GİRİŞ & KAYIT EKRANI
+         ========================================================================== -->
+    <section id="view-parent-auth" class="hidden flex-1 flex flex-col items-center justify-center px-4 py-6">
+        <div class="w-full max-w-md theme-surface border rounded-[2rem] p-6 sm:p-8 animate-pop">
+            <div class="flex items-center justify-between mb-6">
+                <button onclick="openView('landing')" class="text-sm font-bold text-slate-500 hover:text-blue-500 flex items-center gap-1">
+                    ← Geri Dön
+                </button>
+                <span class="text-xs font-extrabold px-3 py-1 rounded-full bg-blue-500/10 text-blue-600 dark:text-blue-400">Ebeveyn Hesabı</span>
+            </div>
+
+            <!-- Sekmeler: Giriş Yap / Yeni Kayıt -->
+            <div class="grid grid-cols-2 gap-1.5 theme-card border p-1 rounded-2xl mb-6">
+                <button id="authTabLogin" onclick="switchAuthMode('login')" class="py-2.5 rounded-xl bg-blue-600 text-white font-bold text-sm transition">Giriş Yap</button>
+                <button id="authTabRegister" onclick="switchAuthMode('register')" class="py-2.5 rounded-xl text-slate-500 dark:text-slate-300 font-bold text-sm transition">Yeni Hesap Oluştur</button>
+            </div>
+
+            <!-- GİRİŞ FORMU -->
+            <form id="parentLoginForm" onsubmit="handleParentLogin(event)" class="space-y-4">
+                <div>
+                    <label class="block text-xs font-extrabold uppercase tracking-wider text-slate-500 dark:text-slate-400 mb-1.5">E-Posta Adresi</label>
+                    <input type="email" id="loginEmail" required value="ayse.yilmaz@ornek.com" class="w-full px-4 py-3 rounded-xl theme-card border font-semibold text-sm focus:outline-none focus:border-blue-500">
+                </div>
+                <div>
+                    <label class="block text-xs font-extrabold uppercase tracking-wider text-slate-500 dark:text-slate-400 mb-1.5">Ebeveyn Şifresi</label>
+                    <input type="password" id="loginPassword" required value="123456" class="w-full px-4 py-3 rounded-xl theme-card border font-semibold text-sm focus:outline-none focus:border-blue-500">
+                </div>
+
+                <button type="submit" class="bubbly-btn w-full py-3.5 rounded-2xl bg-blue-600 hover:bg-blue-500 text-white font-bold text-base shadow-lg shadow-blue-600/25">
+                    Ebeveyn Paneline Giriş Yap
+                </button>
+
+                <div class="pt-2 text-center">
+                    <button type="button" onclick="quickDemoLogin()" class="text-xs font-bold text-blue-600 dark:text-blue-400 hover:underline">
+                        ⚡ Tek Tıkla Hazır Demo Hesabıyla Gir
+                    </button>
+                </div>
+            </form>
+
+            <!-- KAYIT FORMU -->
+            <form id="parentRegisterForm" onsubmit="handleParentRegister(event)" class="hidden space-y-3.5">
+                <div class="grid grid-cols-2 gap-3">
+                    <div>
+                        <label class="block text-[11px] font-extrabold uppercase text-slate-500 dark:text-slate-400 mb-1">Ebeveyn Adı</label>
+                        <input type="text" id="regParentName" required placeholder="Örn: Ayşe" class="w-full px-3.5 py-2.5 rounded-xl theme-card border font-semibold text-sm">
+                    </div>
+                    <div>
+                        <label class="block text-[11px] font-extrabold uppercase text-slate-500 dark:text-slate-400 mb-1">Çocuğun Adı</label>
+                        <input type="text" id="regChildName" required placeholder="Örn: Efe" class="w-full px-3.5 py-2.5 rounded-xl theme-card border font-semibold text-sm">
+                    </div>
+                </div>
+                <div class="grid grid-cols-2 gap-3">
+                    <div>
+                        <label class="block text-[11px] font-extrabold uppercase text-slate-500 dark:text-slate-400 mb-1">Çocuk Yaşı</label>
+                        <select id="regChildAge" class="w-full px-3.5 py-2.5 rounded-xl theme-card border font-semibold text-sm">
+                            <option value="4">4 Yaş (Okul Öncesi)</option>
+                            <option value="5">5 Yaş (Okul Öncesi)</option>
+                            <option value="6" selected>6 Yaş (Anasınıfı)</option>
+                            <option value="7">7 Yaş (1. Sınıf)</option>
+                            <option value="8">8 Yaş (2. Sınıf)</option>
+                        </select>
+                    </div>
+                    <div>
+                        <label class="block text-[11px] font-extrabold uppercase text-slate-500 dark:text-slate-400 mb-1">Kiosk Çıkış PIN (4 Hane)</label>
+                        <input type="text" id="regKioskPin" maxlength="4" pattern="[0-9]{4}" required value="1234" placeholder="1234" class="w-full px-3.5 py-2.5 rounded-xl theme-card border font-mono font-bold text-sm text-center">
+                    </div>
+                </div>
+                <div>
+                    <label class="block text-[11px] font-extrabold uppercase text-slate-500 dark:text-slate-400 mb-1">E-Posta</label>
+                    <input type="email" id="regEmail" required placeholder="ebeveyn@ornek.com" class="w-full px-3.5 py-2.5 rounded-xl theme-card border font-semibold text-sm">
+                </div>
+                <div>
+                    <label class="block text-[11px] font-extrabold uppercase text-slate-500 dark:text-slate-400 mb-1">Şifre</label>
+                    <input type="password" id="regPassword" required placeholder="••••••••" class="w-full px-3.5 py-2.5 rounded-xl theme-card border font-semibold text-sm">
+                </div>
+                <label class="flex items-start gap-2 text-xs text-slate-600 dark:text-slate-300 cursor-pointer pt-1">
+                    <input type="checkbox" required checked class="mt-0.5 rounded text-blue-600">
+                    <span>6698 sayılı KVKK kapsamında görüşmelerin kaydedilmeyeceğini ve veri minimizasyonu ilkelerini onaylıyorum.</span>
+                </label>
+                <button type="submit" class="bubbly-btn w-full py-3.5 rounded-2xl bg-emerald-600 hover:bg-emerald-500 text-white font-bold text-base shadow-lg shadow-emerald-600/25">
+                    Hesabı Oluştur ve Panele Git
+                </button>
+            </form>
+        </div>
+    </section>
+
+    <!-- ==========================================================================
+         EKRAN 3: EBEVEYN KONTROL PANELİ (DASHBOARD - RESPONSIVE YAN/ALT MENÜLÜ)
+         ========================================================================== -->
+    <section id="view-parent-dashboard" class="hidden flex-1 flex flex-col lg:flex-row min-h-screen">
+        
+        <!-- Sol Yan Menü (Masaüstü/iPad) & Üst Başlık (Mobil) -->
+        <aside class="lg:w-72 theme-surface border-b lg:border-b-0 lg:border-r p-4 sm:p-5 flex flex-col justify-between shrink-0">
+            <div>
+                <div class="flex items-center justify-between lg:justify-start gap-3 mb-4 lg:mb-8">
+                    <div class="flex items-center gap-3">
+                        <div class="w-10 h-10 rounded-xl bg-blue-600 text-white flex items-center justify-center font-fredoka text-xl font-bold">K</div>
+                        <div>
+                            <h2 class="font-fredoka text-lg font-bold leading-none">KidCont</h2>
+                            <span class="text-[11px] font-bold text-slate-500 dark:text-slate-400">Ebeveyn Kontrol Merkezi</span>
+                        </div>
+                    </div>
+                    <!-- Mobil Hızlı Çocuk Moduna Geçiş -->
+                    <button onclick="launchKidModeDirectly()" class="lg:hidden px-3 py-2 rounded-xl bg-emerald-600 text-white text-xs font-bold">
+                        🧸 Çocuk Modunu Aç
+                    </button>
+                </div>
+
+                <!-- Navigasyon Sekmeleri -->
+                <nav class="flex lg:flex-col gap-1.5 overflow-x-auto pb-1 lg:pb-0">
+                    <button onclick="switchParentTab('overview')" data-ptab="overview" class="parent-nav-btn flex items-center gap-3 px-4 py-3 rounded-2xl bg-blue-600 text-white font-bold text-sm whitespace-nowrap transition">
+                        <span>📊</span> Genel Bakış & Gelişim
+                    </button>
+                    <button onclick="switchParentTab('contacts')" data-ptab="contacts" class="parent-nav-btn flex items-center gap-3 px-4 py-3 rounded-2xl hover:bg-slate-500/10 font-bold text-sm whitespace-nowrap transition">
+                        <span>👨‍👩‍👧</span> Onaylı Kişiler & Widget
+                    </button>
+                    <button onclick="switchParentTab('pairing')" data-ptab="pairing" class="parent-nav-btn flex items-center gap-3 px-4 py-3 rounded-2xl hover:bg-slate-500/10 font-bold text-sm whitespace-nowrap transition">
+                        <span>📱</span> QR Eşleştirme & Kiosk PIN
+                    </button>
+                    <button onclick="switchParentTab('screentime')" data-ptab="screentime" class="parent-nav-btn flex items-center gap-3 px-4 py-3 rounded-2xl hover:bg-slate-500/10 font-bold text-sm whitespace-nowrap transition">
+                        <span>⏱️</span> Ekran Süresi & Ödüller
+                    </button>
+                    <button onclick="switchParentTab('settings')" data-ptab="settings" class="parent-nav-btn flex items-center gap-3 px-4 py-3 rounded-2xl hover:bg-slate-500/10 font-bold text-sm whitespace-nowrap transition">
+                        <span>⚙️</span> Tema & KVKK Ayarları
+                    </button>
+                </nav>
+            </div>
+
+            <!-- Alt Eylemler: Çocuk Modunu Başlat & Çıkış -->
+            <div class="hidden lg:flex flex-col gap-2.5 pt-6 border-t border-slate-200 dark:border-slate-700">
+                <button onclick="launchKidModeDirectly()" class="bubbly-btn w-full py-3.5 px-4 rounded-2xl bg-gradient-to-r from-emerald-500 to-teal-600 text-white font-bold text-sm shadow-lg shadow-emerald-600/20 flex items-center justify-center gap-2">
+                    <span>🧸</span> Bu Cihazı Çocuk Moduna Kilitle
+                </button>
+                <button onclick="openView('landing')" class="w-full py-2.5 px-4 rounded-xl theme-card border text-xs font-bold text-slate-500 hover:text-rose-500 transition">
+                    🚪 Oturumu Kapat
+                </button>
+            </div>
+        </aside>
+
+        <!-- Sağ Ana İçerik Alanı -->
+        <main class="flex-1 p-4 sm:p-6 lg:p-8 max-w-6xl mx-auto w-full overflow-y-auto">
+            
+            <!-- Üst Bilgi Şeridi -->
+            <div class="flex flex-wrap items-center justify-between gap-4 mb-6">
+                <div>
+                    <h1 id="parentHeaderGreeting" class="font-fredoka text-2xl sm:text-3xl font-bold">Hoş Geldiniz, Ayşe Hanım 👋</h1>
+                    <p class="text-xs sm:text-sm text-slate-500 dark:text-slate-400 font-medium">Çocuğunuz <strong id="dashChildNameLabel" class="text-blue-500">Efe</strong> için aktif koruma ve adaptif gelişim açık.</p>
+                </div>
+                <div class="flex items-center gap-2">
+                    <span class="px-3 py-1.5 rounded-xl bg-emerald-500/15 text-emerald-600 dark:text-emerald-400 text-xs font-extrabold border border-emerald-500/25">
+                        ● Çocuk Cihazı Çevrimiçi
+                    </span>
+                </div>
+            </div>
+
+            <!-- SEKME 1: GENEL BAKIŞ & BİLİŞSEL GELİŞİM ANALİTİĞİ -->
+            <div id="ptab-overview" class="space-y-6 animate-pop">
+                <!-- Özet Kartlar -->
+                <div class="grid grid-cols-1 sm:grid-cols-2 xl:grid-cols-4 gap-4">
+                    <div class="theme-surface border rounded-3xl p-5">
+                        <span class="text-xs font-extrabold text-slate-400 uppercase">Kalan Ekran Süresi</span>
+                        <div class="flex items-baseline gap-2 mt-1">
+                            <span id="dashRemainingTime" class="font-fredoka text-3xl font-bold text-emerald-500">25 dk</span>
+                            <span class="text-xs font-bold text-slate-500">/ <span id="dashDailyLimit">30</span> dk</span>
+                        </div>
+                        <p class="text-xs text-slate-500 dark:text-slate-400 mt-1">Oyun ödülleri dahil aktif süre</p>
+                    </div>
+
+                    <div class="theme-surface border rounded-3xl p-5">
+                        <span class="text-xs font-extrabold text-slate-400 uppercase">Adaptif Zorluk Seviyesi</span>
+                        <div class="flex items-baseline gap-2 mt-1">
+                            <span id="dashAdaptiveLevel" class="font-fredoka text-3xl font-bold text-purple-500">Seviye 2 / 5</span>
+                        </div>
+                        <p class="text-xs text-slate-500 dark:text-slate-400 mt-1">2-Yukarı 1-Aşağı Merdiven Modeli</p>
+                    </div>
+
+                    <div class="theme-surface border rounded-3xl p-5">
+                        <span class="text-xs font-extrabold text-slate-400 uppercase">Ort. Tepki Süresi</span>
+                        <div class="flex items-baseline gap-2 mt-1">
+                            <span id="dashAvgReaction" class="font-fredoka text-3xl font-bold text-blue-500">1,380 ms</span>
+                            <span class="text-xs font-bold text-emerald-500">↓ %14 hızlı</span>
+                        </div>
+                        <p class="text-xs text-slate-500 dark:text-slate-400 mt-1">Bilişsel görev odaklanma hızı</p>
+                    </div>
+
+                    <div class="theme-surface border rounded-3xl p-5">
+                        <span class="text-xs font-extrabold text-slate-400 uppercase">Onaylı Aile Üyesi</span>
+                        <div class="flex items-baseline gap-2 mt-1">
+                            <span id="dashContactCount" class="font-fredoka text-3xl font-bold text-amber-500">3 Kişi</span>
+                        </div>
+                        <p class="text-xs text-slate-500 dark:text-slate-400 mt-1">Ana ekran widget'ında sabitli</p>
+                    </div>
+                </div>
+
+                <!-- Bilişsel Gelişim Alanları İlerleme Çubukları -->
+                <div class="theme-surface border rounded-3xl p-6">
+                    <div class="flex flex-wrap items-center justify-between gap-2 mb-5">
+                        <div>
+                            <h3 class="font-fredoka text-xl font-bold">Uyarlanabilir Bilişsel Gelişim Eğrisi</h3>
+                            <p class="text-xs text-slate-500 dark:text-slate-400">Çocuğunuz oyun çözdükçe doğruluk oranı ve zorluk düzeyi otomatik güncellenir.</p>
+                        </div>
+                        <span class="text-xs font-extrabold px-3 py-1 rounded-full bg-purple-500/15 text-purple-500">Canlı Veri Senkronu</span>
+                    </div>
+
+                    <div class="grid grid-cols-1 md:grid-cols-2 gap-5">
+                        <div class="theme-card border p-4 rounded-2xl">
+                            <div class="flex justify-between text-sm font-bold mb-2">
+                                <span>👀 Görsel Dikkat & Odaklanma</span>
+                                <span id="ovScore-attention" class="text-purple-500">%84</span>
+                            </div>
+                            <div class="w-full h-3 bg-slate-200 dark:bg-slate-700 rounded-full overflow-hidden">
+                                <div id="ovBar-attention" class="h-full bg-purple-500 rounded-full transition-all duration-500" style="width: 84%"></div>
+                            </div>
+                        </div>
+
+                        <div class="theme-card border p-4 rounded-2xl">
+                            <div class="flex justify-between text-sm font-bold mb-2">
+                                <span>🧠 Görsel-Uzamsal Hafıza</span>
+                                <span id="ovScore-memory" class="text-blue-500">%78</span>
+                            </div>
+                            <div class="w-full h-3 bg-slate-200 dark:bg-slate-700 rounded-full overflow-hidden">
+                                <div id="ovBar-memory" class="h-full bg-blue-500 rounded-full transition-all duration-500" style="width: 78%"></div>
+                            </div>
+                        </div>
+
+                        <div class="theme-card border p-4 rounded-2xl">
+                            <div class="flex justify-between text-sm font-bold mb-2">
+                                <span>🧩 Mantık Yürütme & Örüntü</span>
+                                <span id="ovScore-logic" class="text-emerald-500">%82</span>
+                            </div>
+                            <div class="w-full h-3 bg-slate-200 dark:bg-slate-700 rounded-full overflow-hidden">
+                                <div id="ovBar-logic" class="h-full bg-emerald-500 rounded-full transition-all duration-500" style="width: 82%"></div>
+                            </div>
+                        </div>
+
+                        <div class="theme-card border p-4 rounded-2xl">
+                            <div class="flex justify-between text-sm font-bold mb-2">
+                                <span>🗣️ Dil & Kavram Eşleştirme</span>
+                                <span id="ovScore-language" class="text-amber-500">%88</span>
+                            </div>
+                            <div class="w-full h-3 bg-slate-200 dark:bg-slate-700 rounded-full overflow-hidden">
+                                <div id="ovBar-language" class="h-full bg-amber-500 rounded-full transition-all duration-500" style="width: 88%"></div>
+                            </div>
+                        </div>
+                    </div>
+                </div>
+            </div>
+
+            <!-- SEKME 2: ONAYLI KİŞİLER & FOTOĞRAFLI WIDGET YÖNETİMİ -->
+            <div id="ptab-contacts" class="hidden space-y-6 animate-pop">
+                <div class="grid grid-cols-1 lg:grid-cols-3 gap-6">
+                    
+                    <!-- Sol: Yeni Onaylı Kişi & Fotoğraf Ekleme Formu -->
+                    <div class="theme-surface border rounded-3xl p-6">
+                        <h3 class="font-fredoka text-xl font-bold mb-1">Yeni Onaylı Kişi Ekle</h3>
+                        <p class="text-xs text-slate-500 dark:text-slate-400 mb-5">Eklediğiniz kişi çocuğun ana ekran widget'ında fotoğrafıyla birlikte tek tıkla aranabilir olur.</p>
+
+                        <form onsubmit="handleAddContact(event)" class="space-y-4">
+                            <!-- Fotoğraf Yükleme Alanı -->
+                            <div class="flex flex-col items-center">
+                                <label for="contactPhotoInput" class="cursor-pointer group relative w-24 h-24 rounded-full theme-card border-2 border-dashed border-blue-400 flex flex-col items-center justify-center overflow-hidden hover:border-blue-500 transition">
+                                    <img id="contactPhotoPreview" src="" alt="" class="hidden w-full h-full object-cover">
+                                    <div id="contactPhotoPlaceholder" class="text-center p-2">
+                                        <span class="text-2xl block">📷</span>
+                                        <span class="text-[10px] font-extrabold text-blue-500">Fotoğraf Seç</span>
+                                    </div>
+                                </label>
+                                <input type="file" id="contactPhotoInput" accept="image/*" onchange="previewUploadedPhoto(event)" class="hidden">
+                                <span class="text-[11px] text-slate-400 mt-1.5">Cihazdan fotoğraf yükleyin veya aşağıdan avatar seçin</span>
+                            </div>
+
+                            <!-- Hazır Avatar Seçimi -->
+                            <div>
+                                <label class="block text-[11px] font-extrabold uppercase text-slate-400 mb-1.5">Veya Hazır Avatar Seç</label>
+                                <div class="flex items-center justify-between gap-1.5" id="avatarPickerRow">
+                                    <button type="button" onclick="selectPresetAvatar('👩')" class="preset-av-btn w-10 h-10 rounded-xl theme-card border text-xl flex items-center justify-center ring-2 ring-blue-500">👩</button>
+                                    <button type="button" onclick="selectPresetAvatar('👨')" class="preset-av-btn w-10 h-10 rounded-xl theme-card border text-xl flex items-center justify-center">👨</button>
+                                    <button type="button" onclick="selectPresetAvatar('👵')" class="preset-av-btn w-10 h-10 rounded-xl theme-card border text-xl flex items-center justify-center">👵</button>
+                                    <button type="button" onclick="selectPresetAvatar('👴')" class="preset-av-btn w-10 h-10 rounded-xl theme-card border text-xl flex items-center justify-center">👴</button>
+                                    <button type="button" onclick="selectPresetAvatar('👧')" class="preset-av-btn w-10 h-10 rounded-xl theme-card border text-xl flex items-center justify-center">👧</button>
+                                    <button type="button" onclick="selectPresetAvatar('🧑')" class="preset-av-btn w-10 h-10 rounded-xl theme-card border text-xl flex items-center justify-center">🧑</button>
+                                </div>
+                            </div>
+
+                            <div>
+                                <label class="block text-xs font-extrabold uppercase text-slate-400 mb-1">Görünen İsim (Widget Etiketi)</label>
+                                <input type="text" id="newContactName" required placeholder="Örn: Anneanne, Teyze, Abi" class="w-full px-4 py-2.5 rounded-xl theme-card border font-semibold text-sm">
+                            </div>
+
+                            <div>
+                                <label class="block text-xs font-extrabold uppercase text-slate-400 mb-1">Yakınlık Derecesi</label>
+                                <select id="newContactRole" class="w-full px-4 py-2.5 rounded-xl theme-card border font-semibold text-sm">
+                                    <option value="Ebeveyn">Ebeveyn</option>
+                                    <option value="Büyükanne / Büyükbaba">Büyükanne / Büyükbaba</option>
+                                    <option value="Aile Yakını">Onaylı Aile Yakını</option>
+                                </select>
+                            </div>
+
+                            <button type="submit" class="bubbly-btn w-full py-3 rounded-2xl bg-blue-600 hover:bg-blue-500 text-white font-bold text-sm shadow-lg shadow-blue-600/20">
+                                + Onaylı Listeye ve Widget'a Ekle
+                            </button>
+                        </form>
+                    </div>
+
+                    <!-- Sağ 2 Kolon: Mevcut Onaylı Kişiler & Müsaitlik Kontrolü -->
+                    <div class="lg:col-span-2 theme-surface border rounded-3xl p-6">
+                        <div class="flex flex-wrap items-center justify-between gap-2 mb-4">
+                            <div>
+                                <h3 class="font-fredoka text-xl font-bold">Widget'taki Onaylı Kişiler</h3>
+                                <p class="text-xs text-slate-500 dark:text-slate-400">Kişilerin durumunu "Meşgul" yaparak çocuğun tabletindeki Akıllı Bekleme Modunu test edebilirsiniz.</p>
+                            </div>
+                        </div>
+
+                        <div id="dashboardContactsGrid" class="grid grid-cols-1 sm:grid-cols-2 gap-4">
+                            <!-- JS ile dinamik doldurulacak -->
+                        </div>
+                    </div>
+                </div>
+            </div>
+
+            <!-- SEKME 3: QR EŞLEŞTİRME & KİOSK ÇIKIŞ PIN ŞİFRESİ -->
+            <div id="ptab-pairing" class="hidden space-y-6 animate-pop">
+                <div class="grid grid-cols-1 md:grid-cols-2 gap-6">
+                    
+                    <!-- QR Kod Oluşturucu -->
+                    <div class="theme-surface border rounded-3xl p-6 text-center flex flex-col items-center justify-between">
+                        <div>
+                            <span class="text-xs font-extrabold px-3 py-1 rounded-full bg-emerald-500/15 text-emerald-600 dark:text-emerald-400">Cihaz Bağlama</span>
+                            <h3 class="font-fredoka text-2xl font-bold mt-2">Çocuk Tableti QR Eşleştirme</h3>
+                            <p class="text-xs text-slate-500 dark:text-slate-400 mt-1 max-w-sm">
+                                Çocuğun tabletinde "Çocuk Girişi"ni açın ve bu QR kodu okutun. SIM kart veya telefon numarası gerekmez.
+                            </p>
+                        </div>
+
+                        <div class="my-6 p-4 bg-white rounded-3xl shadow-md border-4 border-blue-500/30 inline-block">
+                            <svg viewBox="0 0 100 100" class="w-44 h-44 fill-slate-900">
+                                <rect x="6" y="6" width="28" height="28" rx="4" fill="none" stroke="#0F172A" stroke-width="6"/>
+                                <rect x="14" y="14" width="12" height="12" rx="2"/>
+                                <rect x="66" y="6" width="28" height="28" rx="4" fill="none" stroke="#0F172A" stroke-width="6"/>
+                                <rect x="74" y="14" width="12" height="12" rx="2"/>
+                                <rect x="6" y="66" width="28" height="28" rx="4" fill="none" stroke="#0F172A" stroke-width="6"/>
+                                <rect x="14" y="74" width="12" height="12" rx="2"/>
+                                <rect x="44" y="10" width="6" height="18"/>
+                                <rect x="44" y="38" width="16" height="6"/>
+                                <rect x="10" y="44" width="22" height="6"/>
+                                <rect x="70" y="44" width="20" height="6"/>
+                                <rect x="44" y="54" width="8" height="22"/>
+                                <rect x="62" y="62" width="14" height="14"/>
+                                <rect x="82" y="74" width="10" height="18"/>
+                                <rect x="44" y="84" width="26" height="8"/>
+                            </svg>
+                        </div>
+
+                        <div class="w-full theme-card border rounded-2xl p-3 flex items-center justify-between">
+                            <span class="text-xs font-bold text-slate-500">Hızlı Eşleştirme Kodu:</span>
+                            <span id="pairingCodeBadge" class="font-mono font-black text-base tracking-widest text-blue-600 dark:text-blue-400">KCNT-2026</span>
+                            <button onclick="regeneratePairingCode()" class="text-xs font-bold px-2.5 py-1 rounded-lg bg-blue-500/15 text-blue-600 dark:text-blue-400 hover:bg-blue-500/25">Yenile</button>
+                        </div>
+                    </div>
+
+                    <!-- Kiosk Çıkış Şifresi & Uzaktan Tam Cihaz Kilidi Yönetimi -->
+                    <div class="theme-surface border rounded-3xl p-6 flex flex-col justify-between">
+                        <div>
+                            <div class="flex items-center justify-between mb-3">
+                                <div class="w-12 h-12 rounded-2xl bg-amber-500/15 text-amber-500 flex items-center justify-center text-2xl">🔐</div>
+                                <span id="remoteLockStatusPill" class="px-3 py-1 rounded-full bg-emerald-500/15 text-emerald-600 dark:text-emerald-400 text-xs font-extrabold">
+                                    🔒 Tam Cihaz Kilidi Aktif
+                                </span>
+                            </div>
+                            <h3 class="font-fredoka text-2xl font-bold">Kiosk PIN & Tam Cihaz Kilidi</h3>
+                            <p class="text-xs text-slate-500 dark:text-slate-400 mt-1 leading-relaxed">
+                                Tam cihaz kilidi aktifken çocuk yalnızca KidCont ekranını kullanabilir. Kilidi bu panelden uzaktan açabilir veya cihaz üzerinden 4 haneli PIN ile çıkış yapabilirsiniz.
+                            </p>
+
+                            <div class="mt-5 space-y-4">
+                                <!-- Uzaktan Tam Cihaz Kilidi Anahtarı -->
+                                <div class="theme-card border rounded-2xl p-3.5 flex items-center justify-between gap-3">
+                                    <div>
+                                        <span class="text-xs font-extrabold block">Uzaktan Tam Cihaz Kilidi (MDM/Kiosk)</span>
+                                        <span id="remoteLockSubtext" class="text-[11px] text-slate-500 dark:text-slate-400">Çocuk cihazı KidCont'a kilitli</span>
+                                    </div>
+                                    <button type="button" id="remoteLockToggleBtn" onclick="toggleRemoteDeviceLock()" class="bubbly-btn px-3.5 py-2 rounded-xl bg-amber-500 hover:bg-amber-600 text-white font-bold text-xs shadow">
+                                        🔓 Kilidi Uzaktan Aç
+                                    </button>
+                                </div>
+
+                                <div>
+                                    <label class="block text-xs font-extrabold uppercase text-slate-400 mb-1.5">Aktif 4 Haneli Çıkış Şifresi</label>
+                                    <div class="flex gap-3">
+                                        <input type="text" id="pinUpdateInput" maxlength="4" pattern="[0-9]{4}" value="1234" class="w-36 px-4 py-3 rounded-2xl theme-card border font-mono text-2xl font-black text-center tracking-widest">
+                                        <button onclick="updateKioskPin()" class="bubbly-btn flex-1 py-3 px-4 rounded-2xl bg-blue-600 hover:bg-blue-500 text-white font-bold text-sm shadow-lg shadow-blue-600/25">
+                                            PIN Güncelle
+                                        </button>
+                                    </div>
+                                </div>
+                            </div>
+                        </div>
+
+                        <button onclick="launchKidModeDirectly()" class="mt-6 bubbly-btn w-full py-3.5 rounded-2xl bg-emerald-600 text-white font-bold text-sm">
+                            🚀 Kilitli Çocuk Ekranını Şimdi Test Et
+                        </button>
+                    </div>
+                </div>
+            </div>
+
+            <!-- SEKME 4: EKRAN SÜRESİ & ZEKA OYUNU ÖDÜL AYARLARI -->
+            <div id="ptab-screentime" class="hidden space-y-6 animate-pop">
+                <div class="grid grid-cols-1 md:grid-cols-2 gap-6">
+                    
+                    <!-- Günlük Temel Ekran Süresi Sınırı -->
+                    <div class="theme-surface border rounded-3xl p-6">
+                        <div class="flex items-center justify-between mb-4">
+                            <div>
+                                <h3 class="font-fredoka text-xl font-bold">Günlük Temel Ekran Süresi</h3>
+                                <p class="text-xs text-slate-500 dark:text-slate-400">Çocuğun başlangıçta sahip olduğu ekran süresi sınırı</p>
+                            </div>
+                            <span id="sliderLimitValue" class="font-fredoka text-2xl font-bold text-blue-500">30 dk</span>
+                        </div>
+
+                        <input type="range" id="dailyLimitSlider" min="10" max="120" step="5" value="30" oninput="updateScreenTimeSettings()" class="w-full accent-blue-600 h-2.5 rounded-lg cursor-pointer my-4">
+
+                        <div class="flex justify-between text-xs font-bold text-slate-400">
+                            <span>10 dk</span>
+                            <span>45 dk</span>
+                            <span>90 dk</span>
+                            <span>120 dk</span>
+                        </div>
+
+                        <div class="mt-6 pt-5 border-t border-slate-200 dark:border-slate-700 flex items-center justify-between">
+                            <div>
+                                <span class="text-xs font-bold text-slate-500 block">Şu Anki Kalan Süre</span>
+                                <span id="stCurrentRemDisplay" class="font-fredoka text-2xl font-bold text-emerald-500">25 dk</span>
+                            </div>
+                            <div class="flex gap-2">
+                                <button onclick="simulateTimeDrain()" class="px-3.5 py-2 rounded-xl bg-rose-500/15 text-rose-500 font-bold text-xs hover:bg-rose-500/25">
+                                    ⏳ Süreyi Bitir (0 dk Testi)
+                                </button>
+                                <button onclick="resetChildRemainingTime()" class="px-3.5 py-2 rounded-xl bg-emerald-500/15 text-emerald-600 dark:text-emerald-400 font-bold text-xs hover:bg-emerald-500/25">
+                                    🔄 Süreyi Yenile
+                                </button>
+                            </div>
+                        </div>
+                    </div>
+
+                    <!-- Pozitif Ekran Geçişi: Oyun Çözünce Eklenen Ödül Süre -->
+                    <div class="theme-surface border rounded-3xl p-6">
+                        <div class="flex items-center justify-between mb-4">
+                            <div>
+                                <h3 class="font-fredoka text-xl font-bold">Zekâ Oyunu Süre Ödülü</h3>
+                                <p class="text-xs text-slate-500 dark:text-slate-400">Çocuk 3 bilişsel görevi çözdüğünde eklenecek ödül dakika</p>
+                            </div>
+                            <span id="rewardBonusValue" class="font-fredoka text-2xl font-bold text-emerald-500">+5 dk</span>
+                        </div>
+
+                        <div class="grid grid-cols-4 gap-2.5 my-4">
+                            <button onclick="setRewardBonusMinutes(3)" data-bonus-btn="3" class="bonus-opt-btn py-3 rounded-2xl theme-card border font-fredoka font-bold text-base">+3 dk</button>
+                            <button onclick="setRewardBonusMinutes(5)" data-bonus-btn="5" class="bonus-opt-btn py-3 rounded-2xl bg-emerald-600 text-white font-fredoka font-bold text-base">+5 dk</button>
+                            <button onclick="setRewardBonusMinutes(10)" data-bonus-btn="10" class="bonus-opt-btn py-3 rounded-2xl theme-card border font-fredoka font-bold text-base">+10 dk</button>
+                            <button onclick="setRewardBonusMinutes(15)" data-bonus-btn="15" class="bonus-opt-btn py-3 rounded-2xl theme-card border font-fredoka font-bold text-base">+15 dk</button>
+                        </div>
+
+                        <div class="theme-card border rounded-2xl p-4 mt-4">
+                            <h4 class="font-bold text-xs text-emerald-600 dark:text-emerald-400 mb-1">✨ Pozitif Ekran Geçişi Mekanizması</h4>
+                            <p class="text-xs text-slate-500 dark:text-slate-400 leading-relaxed">
+                                Süre dolduğunda ekran sertçe kilitlenip ağlama krizlerine yol açmak yerine, çocuğa zekâ oyunlarını çözerek ek süre kazanma fırsatı sunulur.
+                            </p>
+                        </div>
+                    </div>
+                </div>
+            </div>
+
+            <!-- SEKME 5: AYARLAR (KOYU/AÇIK MOD & KVKK) -->
+            <div id="ptab-settings" class="hidden space-y-6 animate-pop">
+                <div class="theme-surface border rounded-3xl p-6 max-w-2xl">
+                    <h3 class="font-fredoka text-xl font-bold mb-1">Görünüm ve Tema Ayarları</h3>
+                    <p class="text-xs text-slate-500 dark:text-slate-400 mb-5">Cihazınızın sistem ayarını otomatik takip edebilir veya açık/koyu modu sabitleyebilirsiniz.</p>
+
+                    <div class="grid grid-cols-1 sm:grid-cols-3 gap-3 mb-6">
+                        <button onclick="setThemePreference('system')" data-theme-card="system" class="theme-choice-card p-4 rounded-2xl theme-card border-2 text-left transition">
+                            <span class="text-2xl block mb-1">💻</span>
+                            <span class="font-bold text-sm block">Sistem Teması</span>
+                            <span class="text-[11px] text-slate-500">Telefon/iPad ayarına uyar</span>
+                        </button>
+                        <button onclick="setThemePreference('light')" data-theme-card="light" class="theme-choice-card p-4 rounded-2xl theme-card border-2 text-left transition">
+                            <span class="text-2xl block mb-1">☀️</span>
+                            <span class="font-bold text-sm block">Açık Mod</span>
+                            <span class="text-[11px] text-slate-500">Gündüz yüksek okunabilirlik</span>
+                        </button>
+                        <button onclick="setThemePreference('dark')" data-theme-card="dark" class="theme-choice-card p-4 rounded-2xl theme-card border-2 text-left transition">
+                            <span class="text-2xl block mb-1">🌙</span>
+                            <span class="font-bold text-sm block">Koyu Mod</span>
+                            <span class="text-[11px] text-slate-500">Gece göz yormayan arayüz</span>
+                        </button>
+                    </div>
+
+                    <div class="pt-5 border-t border-slate-200 dark:border-slate-700 space-y-3">
+                        <h4 class="font-fredoka text-lg font-bold">6698 Sayılı KVKK & Veri Güvenliği Durumu</h4>
+                        <div class="theme-card border rounded-2xl p-4 text-xs space-y-2 text-slate-600 dark:text-slate-300">
+                            <p>✅ <strong>Uçtan Uca Şifreli WebRTC:</strong> Görüntülü ve sesli görüşmeler sunucuda kesinlikle kaydedilmez.</p>
+                            <p>✅ <strong>Sıfır Reklam ve Takipçi:</strong> Çocuk arayüzünde üçüncü parti reklam veya analitik SDK'sı bulunmaz.</p>
+                            <p>✅ <strong>Veri Minimizasyonu:</strong> Yalnızca gelişim eğrisi için anonim tepki süresi ve doğruluk skoru işlenir.</p>
+                        </div>
+                    </div>
+                </div>
+            </div>
+        </main>
+    </section>
+
+    <!-- ==========================================================================
+         EKRAN 4: ÇOCUK GİRİŞ / CİHAZ AKTİVASYON EKRANI (QR OKUTMA VEYA EBEVEYN HESABI)
+         ========================================================================== -->
+    <section id="view-kid-activation" class="hidden flex-1 flex flex-col items-center justify-center px-4 py-6">
+        <div class="w-full max-w-lg theme-surface border rounded-[2.2rem] p-6 sm:p-8 animate-pop">
+            <div class="flex items-center justify-between mb-5">
+                <button onclick="openView('landing')" class="text-sm font-bold text-slate-500 hover:text-emerald-500">← Ana Sayfa</button>
+                <span class="text-xs font-extrabold px-3 py-1 rounded-full bg-emerald-500/15 text-emerald-600 dark:text-emerald-400">Çocuk Tablet Kurulumu</span>
+            </div>
+
+            <div class="text-center mb-6">
+                <div class="w-16 h-16 rounded-3xl bg-emerald-500/15 text-emerald-500 flex items-center justify-center text-4xl mx-auto mb-3 animate-float">
+                    🦉
+                </div>
+                <h2 class="font-fredoka text-2xl sm:text-3xl font-bold">Çocuk Cihazını Eşleştir</h2>
+                <p class="text-xs sm:text-sm text-slate-500 dark:text-slate-400 mt-1">
+                    Ebeveyn panelindeki QR kodu okutun veya ebeveyn giriş bilgileriyle cihazı çocuk moduna kilitleyin.
+                </p>
+            </div>
+
+            <!-- Yöntem Seçici -->
+            <div class="grid grid-cols-2 gap-2 theme-card border p-1.5 rounded-2xl mb-6">
+                <button id="kidActTabQR" onclick="switchKidActivationMode('qr')" class="py-2.5 rounded-xl bg-emerald-600 text-white font-bold text-xs sm:text-sm transition">📷 QR Kod ile Bağla</button>
+                <button id="kidActTabCreds" onclick="switchKidActivationMode('creds')" class="py-2.5 rounded-xl text-slate-500 dark:text-slate-300 font-bold text-xs sm:text-sm transition">🔑 Ebeveyn Bilgisi ile</button>
+            </div>
+
+            <!-- YÖNTEM A: QR KOD OKUTMA SİMÜLASYONU -->
+            <div id="kidAct-qr" class="text-center space-y-5">
+                <div class="relative w-56 h-56 mx-auto rounded-3xl bg-slate-900 border-4 border-emerald-500 overflow-hidden flex items-center justify-center shadow-xl">
+                    <!-- Kamera Vizör Köşeleri -->
+                    <div class="absolute inset-4 border-2 border-dashed border-white/40 rounded-2xl"></div>
+                    <div class="qr-laser"></div>
+                    <div class="text-center text-white/80 z-10 px-4">
+                        <span class="text-4xl block mb-1">📱</span>
+                        <span class="text-xs font-bold">Ebeveyn Ekranındaki QR Kodu Çerçeveye Tutun</span>
+                    </div>
+                </div>
+
+                <div class="flex flex-col sm:flex-row gap-2.5">
+                    <button onclick="simulateQrScanSuccess()" class="bubbly-btn flex-1 py-3.5 px-4 rounded-2xl bg-emerald-600 hover:bg-emerald-500 text-white font-bold text-sm shadow-lg shadow-emerald-600/25">
+                        ✨ QR Kodu Okut & Kiosk'u Başlat
+                    </button>
+                </div>
+            </div>
+
+            <!-- YÖNTEM B: EBEVEYN BİLGİLERİ İLE GİRİŞ -->
+            <form id="kidAct-creds" onsubmit="handleKidCredsActivation(event)" class="hidden space-y-4">
+                <div>
+                    <label class="block text-xs font-extrabold uppercase text-slate-400 mb-1">Ebeveyn E-Postası veya Eşleştirme Kodu</label>
+                    <input type="text" required value="KCNT-2026" class="w-full px-4 py-3 rounded-xl theme-card border font-bold text-sm">
+                </div>
+                <div>
+                    <label class="block text-xs font-extrabold uppercase text-slate-400 mb-1">Ebeveyn Şifresi</label>
+                    <input type="password" required value="123456" class="w-full px-4 py-3 rounded-xl theme-card border font-bold text-sm">
+                </div>
+                <button type="submit" class="bubbly-btn w-full py-3.5 rounded-2xl bg-emerald-600 hover:bg-emerald-500 text-white font-bold text-sm shadow-lg shadow-emerald-600/25">
+                    🔒 Cihazı Çocuk Moduna Kilitle
+                </button>
+            </form>
+        </div>
+    </section>
+
+    <!-- ==========================================================================
+         EKRAN 5: ÇOCUK KİOSK ANA EKRANI (KİLİTLİ MOD - ÇIKIŞ YALNIZCA PIN İLE)
+         ========================================================================== -->
+    <section id="view-kid-kiosk" class="hidden flex-1 flex flex-col theme-kid-bg min-h-screen">
+        
+        <!-- Çocuk Üst Durum Çubuğu (Çıkış Kilitli + Ekran Süresi Enerji Barı) -->
+        <header class="theme-surface border-b px-4 sm:px-7 py-3 flex items-center justify-between gap-3 sticky top-0 z-30">
+            <!-- Sol: Kiosk Kilidi (Çıkmak için PIN sorar) -->
+            <div class="flex items-center gap-2.5">
+                <button id="kidExitLockBtn" onclick="handleKidExitClick()" class="bubbly-btn flex items-center gap-2 bg-amber-500/15 hover:bg-amber-500/25 border border-amber-500/30 px-3.5 py-2 rounded-2xl text-amber-600 dark:text-amber-400 font-extrabold text-xs sm:text-sm" title="Çocuk çıkış yapamaz - Ebeveyn PIN veya uzaktan kilit açma gereklidir">
+                    <span id="kidExitLockIcon">🔒</span>
+                    <span id="kidExitLockText">Ebeveyn Çıkışı</span>
+                </button>
+                <span class="hidden md:inline-flex items-center gap-1.5 text-xs font-bold text-slate-500 dark:text-slate-400">
+                    <span class="w-2 h-2 rounded-full bg-emerald-500"></span> KidCont Güvenli Hat
+                </span>
+            </div>
+
+            <!-- Orta: Alt Ekranlardayken Ana Ekrana Dönüş -->
+            <button id="kidBackHomeBtn" onclick="switchKidSubScreen('home')" class="hidden bubbly-btn bg-amber-400 text-slate-900 font-fredoka font-bold px-4 py-2 rounded-2xl shadow-sm text-sm flex items-center gap-1.5">
+                <span>🏠</span> Ana Ekran
+            </button>
+
+            <!-- Sağ: Kalan Süre ve Kazanılan Yıldızlar -->
+            <div class="flex items-center gap-3 bg-emerald-500/10 border border-emerald-500/25 px-3.5 py-1.5 rounded-2xl">
+                <span class="text-xl">⏳</span>
+                <div>
+                    <div class="flex items-center justify-between gap-3">
+                        <span class="text-[10px] font-extrabold uppercase text-emerald-700 dark:text-emerald-300">Kalan Süren</span>
+                        <span id="kidRemainingTimeBadge" class="font-fredoka text-sm sm:text-base font-bold text-emerald-600 dark:text-emerald-400">25 dk</span>
+                    </div>
+                    <div class="w-24 sm:w-32 h-2.5 bg-slate-200 dark:bg-slate-700 rounded-full overflow-hidden">
+                        <div id="kidTimeProgressBar" class="h-full bg-gradient-to-r from-emerald-400 to-teal-500 rounded-full transition-all duration-500" style="width: 83%"></div>
+                    </div>
+                </div>
+            </div>
+        </header>
+
+        <!-- ALT EKRAN 5A: ÇOCUK ANA WIDGET EKRANI -->
+        <div id="kidSub-home" class="flex-1 max-w-6xl w-full mx-auto p-4 sm:p-8 flex flex-col justify-between gap-6">
+            
+            <!-- Karşılama Banner -->
+            <div class="theme-surface border rounded-[2rem] p-5 sm:p-6 flex flex-col sm:flex-row items-center justify-between gap-4">
+                <div class="flex items-center gap-4 text-center sm:text-left">
+                    <div class="w-16 h-16 sm:w-20 sm:h-20 rounded-3xl bg-amber-400/20 border-2 border-amber-400 flex items-center justify-center text-4xl sm:text-5xl animate-float shrink-0">
+                        🦉
+                    </div>
+                    <div>
+                        <h1 class="font-fredoka text-2xl sm:text-3xl font-bold">Merhaba <span id="kidGreetingName" class="text-blue-500">Efe</span>! 👋</h1>
+                        <p class="text-sm sm:text-base text-slate-600 dark:text-slate-300 font-semibold">Konuşmak istediğin kişinin fotoğrafına dokun, hemen bağlanalım!</p>
+                    </div>
+                </div>
+                <div class="flex items-center gap-2 px-4 py-2 rounded-2xl bg-blue-500/10 text-blue-600 dark:text-blue-400 text-xs font-extrabold">
+                    <span>🛡️</span> Sadece Onaylı Aile Çemberi
+                </div>
+            </div>
+
+            <!-- ONAYLI KİŞİLER WIDGET'I (BÜYÜK FOTOĞRAFLI KARTLAR) -->
+            <div>
+                <div class="flex items-center justify-between mb-3 px-1">
+                    <h2 class="font-fredoka text-xl sm:text-2xl font-bold flex items-center gap-2">
+                        <span>📞</span> Ailemle Görüntülü Konuş
+                    </h2>
+                    <span class="text-xs font-bold text-slate-400">Tek Dokunuşla Arama</span>
+                </div>
+
+                <div id="kidWidgetContactsGrid" class="grid grid-cols-1 sm:grid-cols-2 lg:grid-cols-3 gap-4 sm:gap-6">
+                    <!-- JS ile ebeveyn panelinden eklenen fotoğraf/avatarlarla doldurulacak -->
+                </div>
+            </div>
+
+            <!-- ZEKÂ OYUNLARI & EK SÜRE KAZANMA KARTI -->
+            <div class="grid grid-cols-1 md:grid-cols-3 gap-4">
+                <button onclick="switchKidSubScreen('games')" class="md:col-span-2 bubbly-btn rounded-[2rem] p-5 sm:p-6 bg-gradient-to-r from-emerald-500 to-teal-600 text-white shadow-xl shadow-emerald-600/20 flex items-center justify-between text-left">
+                    <div class="flex items-center gap-4">
+                        <div class="w-16 h-16 rounded-2xl bg-white/20 flex items-center justify-center text-4xl shrink-0">🧩</div>
+                        <div>
+                            <span class="inline-block text-[11px] font-black uppercase bg-white/20 px-2.5 py-0.5 rounded-full mb-1">Seviye <span id="kidHomeLevelBadge">2</span> • Uyarlanabilir</span>
+                            <h3 class="font-fredoka text-2xl sm:text-3xl font-bold">Zekâ Oyunları Oyna</h3>
+                            <p class="text-xs sm:text-sm text-emerald-50 font-semibold">3 görev çöz, <strong class="underline">+<span id="kidHomeBonusText">5</span> Dakika Ek Süre</strong> kazan!</p>
+                        </div>
+                    </div>
+                    <span class="w-12 h-12 rounded-full bg-white text-emerald-600 flex items-center justify-center text-2xl font-black shrink-0">▶</span>
+                </button>
+
+                <button onclick="openSoloCreativeSpace()" class="bubbly-btn rounded-[2rem] p-5 bg-gradient-to-br from-amber-400 to-orange-500 text-slate-900 shadow-xl shadow-amber-500/20 flex items-center gap-4 text-left">
+                    <div class="w-14 h-14 rounded-2xl bg-white/40 flex items-center justify-center text-3xl shrink-0">🎨</div>
+                    <div>
+                        <h3 class="font-fredoka text-xl font-bold leading-tight">Çizim & Hikâye</h3>
+                        <p class="text-xs font-bold text-slate-900/80 mt-0.5">Resim çiz ve masal oku</p>
+                    </div>
+                </button>
+            </div>
+        </div>
+
+        <!-- ALT EKRAN 5B: WEBRTC GÖRÜNTÜLÜ GÖRÜŞME & ORTAK OYUN/ÇİZİM -->
+        <div id="kidSub-call" class="hidden flex-1 max-w-6xl w-full mx-auto p-3 sm:p-6 flex flex-col gap-4">
+            <!-- Video Pencereleri -->
+            <div class="grid grid-cols-2 gap-3 sm:gap-4 h-44 sm:h-52">
+                <div class="relative rounded-3xl overflow-hidden bg-gradient-to-br from-indigo-600 to-purple-700 border-4 border-emerald-400 flex items-center justify-center text-white shadow-lg">
+                    <div id="callTargetMedia" class="text-center animate-float"></div>
+                    <span id="callTargetLabel" class="absolute bottom-2.5 left-3 bg-black/50 backdrop-blur-sm px-3 py-1 rounded-full text-xs font-bold">Anne (Canlı)</span>
+                    <span class="absolute top-2.5 right-3 bg-emerald-500 text-white text-[10px] font-extrabold px-2.5 py-0.5 rounded-full">WebRTC P2P</span>
+                </div>
+
+                <div class="relative rounded-3xl overflow-hidden bg-gradient-to-br from-sky-500 to-blue-600 border-4 border-amber-400 flex items-center justify-center text-white shadow-lg">
+                    <div class="text-center">
+                        <span class="text-6xl sm:text-7xl block">🧒</span>
+                    </div>
+                    <span class="absolute bottom-2.5 left-3 bg-black/50 backdrop-blur-sm px-3 py-1 rounded-full text-xs font-bold">Sen</span>
+                    <span class="absolute top-2.5 right-3 bg-black/40 text-amber-300 text-[10px] font-extrabold px-2.5 py-0.5 rounded-full">🔒 Kayıt Yok</span>
+                </div>
+            </div>
+
+            <!-- Eş Zamanlı Ortak Etkileşim Tahtası -->
+            <div class="flex-1 theme-surface border-2 border-blue-400/40 rounded-[2rem] p-4 flex flex-col gap-3 min-h-[320px]">
+                <div class="flex flex-wrap items-center justify-between gap-2 pb-2 border-b border-slate-200 dark:border-slate-700">
+                    <div class="flex items-center gap-2">
+                        <button onclick="switchCallActivity('draw')" id="callActBtn-draw" class="px-4 py-2 rounded-xl bg-blue-600 text-white font-fredoka font-bold text-sm">🎨 Birlikte Çiz</button>
+                        <button onclick="switchCallActivity('story')" id="callActBtn-story" class="px-4 py-2 rounded-xl theme-card border font-fredoka font-bold text-sm">📖 Ortak Hikâye</button>
+                    </div>
+                    <button onclick="switchKidSubScreen('home')" class="bubbly-btn px-5 py-2 rounded-xl bg-rose-600 text-white font-fredoka font-bold text-sm">
+                        📴 Aramayı Bitir
+                    </button>
+                </div>
+
+                <!-- Çizim Tuvali -->
+                <div id="callAct-draw" class="flex-1 flex flex-col gap-2.5">
+                    <div class="flex items-center justify-between gap-2 flex-wrap">
+                        <div class="flex items-center gap-2">
+                            <button onclick="setKidBrush('#EF4444')" class="w-9 h-9 rounded-full bg-red-500 border-2 border-white shadow"></button>
+                            <button onclick="setKidBrush('#3B82F6')" class="w-9 h-9 rounded-full bg-blue-500 border-2 border-white shadow"></button>
+                            <button onclick="setKidBrush('#10B981')" class="w-9 h-9 rounded-full bg-emerald-500 border-2 border-white shadow"></button>
+                            <button onclick="setKidBrush('#F59E0B')" class="w-9 h-9 rounded-full bg-amber-500 border-2 border-white shadow"></button>
+                        </div>
+                        <button onclick="clearKidCanvas()" class="px-3.5 py-1.5 rounded-xl theme-card border text-xs font-bold">🗑️ Temizle</button>
+                    </div>
+                    <div class="flex-1 bg-white rounded-2xl border-2 border-dashed border-slate-300 overflow-hidden min-h-[200px]">
+                        <canvas id="kidSharedCanvas" class="w-full h-full cursor-crosshair touch-none"></canvas>
+                    </div>
+                </div>
+
+                <!-- Ortak Hikâye -->
+                <div id="callAct-story" class="hidden flex-1 flex flex-col justify-between p-4 rounded-2xl theme-card border">
+                    <div class="flex flex-col sm:flex-row items-center gap-5 my-auto text-center sm:text-left">
+                        <div id="kidStoryEmoji" class="w-28 h-28 rounded-3xl bg-amber-400/20 flex items-center justify-center text-6xl shrink-0">🚀</div>
+                        <div>
+                            <span id="kidStoryBadge" class="text-xs font-extrabold text-amber-500 uppercase">Sayfa 1 / 3</span>
+                            <h3 id="kidStoryTitle" class="font-fredoka text-2xl font-bold mt-1">Minik Bulutun Uzay Yolculuğu</h3>
+                            <p id="kidStoryBody" class="text-sm sm:text-base text-slate-600 dark:text-slate-300 font-medium mt-2">
+                                Bir varmış bir yokmuş, gökyüzünde pamuk gibi yumuşak, meraklı mı meraklı Pofuduk adında bir bulut yaşarmış.
+                            </p>
+                        </div>
+                    </div>
+                    <div class="flex justify-between pt-3 border-t border-slate-200 dark:border-slate-700">
+                        <button onclick="turnKidStoryPage(-1)" class="px-4 py-2 rounded-xl theme-surface border font-bold text-xs">⬅️ Önceki</button>
+                        <button onclick="turnKidStoryPage(1)" class="px-4 py-2 rounded-xl bg-amber-400 text-slate-900 font-bold text-xs">Sonraki ➡️</button>
+                    </div>
+                </div>
+            </div>
+        </div>
+
+        <!-- ALT EKRAN 5C: AKILLI BEKLEME MODU (EBEVEYN MEŞGULSE) -->
+        <div id="kidSub-busy" class="hidden flex-1 max-w-3xl w-full mx-auto p-4 sm:p-8 flex flex-col items-center justify-center text-center">
+            <div class="theme-surface border-2 border-amber-400/50 rounded-[2.5rem] p-6 sm:p-8 w-full animate-pop">
+                <span class="inline-block px-4 py-1 rounded-full bg-amber-500/15 text-amber-600 dark:text-amber-400 text-xs font-extrabold mb-3">
+                    ⏳ <span id="busyPersonName">Anne</span> Şu An Kısa Bir İşle Meşgul
+                </span>
+                <h2 class="font-fredoka text-2xl sm:text-3xl font-bold mb-2">Merak Etme! Sana Geri Dönecek 🦉</h2>
+                <p class="text-sm text-slate-500 dark:text-slate-400 font-medium mb-6">
+                    Beklerken tek tıkla neşeli bir sesli not bırakabilir veya zekâ oyunu oynayarak ekstra süre kazanabilirsin!
+                </p>
+
+                <div class="flex flex-col sm:flex-row items-center justify-center gap-4">
+                    <button onclick="sendQuickVoiceCheer()" class="bubbly-btn w-full sm:w-auto px-6 py-4 rounded-2xl bg-rose-500 text-white font-fredoka font-bold text-lg flex items-center justify-center gap-2 shadow-lg shadow-rose-500/25">
+                        <span>🎙️</span> "Seni Özledim!" Sesli Notu Gönder
+                    </button>
+                    <button onclick="switchKidSubScreen('games')" class="bubbly-btn w-full sm:w-auto px-6 py-4 rounded-2xl bg-emerald-600 text-white font-fredoka font-bold text-lg flex items-center justify-center gap-2 shadow-lg shadow-emerald-600/25">
+                        <span>🧩</span> Zekâ Oyunu Oyna
+                    </button>
+                </div>
+            </div>
+        </div>
+
+        <!-- ALT EKRAN 5D: UYARLANABİLİR ZEKÂ OYUNLARI & EK SÜRE KAZANMA -->
+        <div id="kidSub-games" class="hidden flex-1 max-w-4xl w-full mx-auto p-4 sm:p-8 flex flex-col justify-between gap-5">
+            
+            <!-- Üst Oyun Seçici & Adaptif Seviye -->
+            <div class="theme-surface border rounded-3xl p-4 flex flex-wrap items-center justify-between gap-3">
+                <div class="flex flex-wrap gap-2">
+                    <button onclick="setKidGameDomain('attention')" data-gdom="attention" class="gdom-btn px-4 py-2 rounded-xl bg-purple-600 text-white font-fredoka font-bold text-sm">👀 Dikkat</button>
+                    <button onclick="setKidGameDomain('memory')" data-gdom="memory" class="gdom-btn px-4 py-2 rounded-xl theme-card border font-fredoka font-bold text-sm">🧠 Hafıza</button>
+                    <button onclick="setKidGameDomain('logic')" data-gdom="logic" class="gdom-btn px-4 py-2 rounded-xl theme-card border font-fredoka font-bold text-sm">🧩 Mantık</button>
+                </div>
+                <div class="flex items-center gap-2">
+                    <span class="px-3 py-1.5 rounded-xl bg-amber-500/15 text-amber-600 dark:text-amber-400 font-fredoka font-bold text-sm">
+                        Seviye <span id="kidGameLevelText">2</span> / 5
+                    </span>
+                </div>
+            </div>
+
+            <!-- Soru Alanı -->
+            <div class="flex-1 theme-surface border-2 border-emerald-500/30 rounded-[2.5rem] p-6 sm:p-8 flex flex-col items-center justify-center text-center">
+                <!-- Ödül İlerleme Çubuğu -->
+                <div class="w-full max-w-md mb-6">
+                    <div class="flex justify-between text-xs font-extrabold mb-1.5">
+                        <span class="text-slate-500">+<span id="gameStreakBonusLabel">5</span> Dk Ödülüne Kalan:</span>
+                        <span id="kidStreakLabel" class="text-emerald-500">0 / 3 Görev</span>
+                    </div>
+                    <div class="w-full h-3.5 bg-slate-200 dark:bg-slate-700 rounded-full overflow-hidden p-0.5">
+                        <div id="kidStreakBar" class="h-full bg-gradient-to-r from-amber-400 to-emerald-500 rounded-full transition-all duration-300" style="width: 0%"></div>
+                    </div>
+                </div>
+
+                <h2 id="kidGameTitle" class="font-fredoka text-2xl sm:text-3xl font-bold mb-2">Farklı Olanı Bul!</h2>
+                <p id="kidGameSubtitle" class="text-sm text-slate-500 dark:text-slate-400 font-semibold mb-6">Diğerlerinden farklı olan şekle dokun.</p>
+
+                <div id="kidGameOptions" class="grid grid-cols-2 sm:grid-cols-4 gap-4 w-full max-w-2xl">
+                    <!-- Dinamik seçenekler -->
+                </div>
+
+                <p id="kidGameFeedback" class="mt-6 text-sm font-extrabold text-slate-400 min-h-[24px]">
+                    2 doğru üst üste zorluğu artırır, 1 yanlış azaltır.
+                </p>
+            </div>
+        </div>
+
+        <!-- ALT EKRAN 5E: POZİTİF EKRAN GEÇİŞİ (SÜRE 0 OLDUĞUNDA SERT KİLİT YERİNE) -->
+        <div id="kidSub-timeup" class="hidden flex-1 max-w-2xl w-full mx-auto p-6 flex flex-col items-center justify-center text-center">
+            <div class="theme-surface border-4 border-amber-400 rounded-[2.5rem] p-8 animate-pop">
+                <div class="text-7xl mb-4 animate-bounce">🌟</div>
+                <span class="px-3.5 py-1 rounded-full bg-amber-500/15 text-amber-600 dark:text-amber-400 text-xs font-extrabold uppercase">Pozitif Ekran Geçişi</span>
+                <h2 class="font-fredoka text-3xl font-bold mt-2 mb-2">Günlük Süren Doldu!</h2>
+                <p class="text-sm sm:text-base text-slate-600 dark:text-slate-300 font-medium mb-6">
+                    Ama üzülme! 3 zekâ oyununu çözerek hemen <strong class="text-emerald-500">+<span id="timeupBonusLabel">5</span> Dakika Ek Süre</strong> kazanabilir veya aileni arayabilirsin.
+                </p>
+                <div class="flex flex-col sm:flex-row gap-3 justify-center">
+                    <button onclick="switchKidSubScreen('games')" class="bubbly-btn px-6 py-4 rounded-2xl bg-emerald-600 text-white font-fredoka font-bold text-lg shadow-lg shadow-emerald-600/25">
+                        🧩 Oyun Çöz (+<span id="timeupBtnBonus">5</span> Dk Kazan)
+                    </button>
+                    <button onclick="switchKidSubScreen('home')" class="bubbly-btn px-6 py-4 rounded-2xl bg-blue-600 text-white font-fredoka font-bold text-lg">
+                        📞 Ailemi Ara
+                    </button>
+                </div>
+            </div>
+        </div>
+    </section>
+
+    <!-- ==========================================================================
+         MODAL: KİOSK ÇIKIŞ EBEVEYN PIN DOĞRULAMA PENCERESİ
+         ========================================================================== -->
+    <div id="kioskExitModal" class="hidden fixed inset-0 bg-slate-950/75 backdrop-blur-sm z-50 flex items-center justify-center p-4">
+        <div class="theme-surface border-2 border-amber-400 rounded-[2.2rem] max-w-sm w-full p-6 sm:p-7 text-center animate-pop">
+            <div class="w-14 h-14 rounded-2xl bg-amber-500/15 text-amber-500 flex items-center justify-center text-3xl mx-auto mb-3">🔐</div>
+            <h3 class="font-fredoka text-2xl font-bold">Ebeveyn Çıkış Kilidi</h3>
+            <p class="text-xs text-slate-500 dark:text-slate-400 font-semibold mt-1 mb-4">
+                Çocuk modundan çıkmak için ebeveyn tarafından belirlenen 4 haneli PIN kodunu girin.
+            </p>
+
+            <!-- PIN Noktaları -->
+            <div id="exitPinDots" class="flex justify-center gap-3 mb-5">
+                <span class="w-4 h-4 rounded-full bg-slate-300 dark:bg-slate-700"></span>
+                <span class="w-4 h-4 rounded-full bg-slate-300 dark:bg-slate-700"></span>
+                <span class="w-4 h-4 rounded-full bg-slate-300 dark:bg-slate-700"></span>
+                <span class="w-4 h-4 rounded-full bg-slate-300 dark:bg-slate-700"></span>
+            </div>
+
+            <!-- Sayısal Tuş Takımı -->
+            <div class="grid grid-cols-3 gap-2.5 max-w-[240px] mx-auto mb-3">
+                <button onclick="enterExitPin('1')" class="h-13 py-3 rounded-2xl theme-card border font-fredoka text-xl font-bold hover:border-blue-500">1</button>
+                <button onclick="enterExitPin('2')" class="h-13 py-3 rounded-2xl theme-card border font-fredoka text-xl font-bold hover:border-blue-500">2</button>
+                <button onclick="enterExitPin('3')" class="h-13 py-3 rounded-2xl theme-card border font-fredoka text-xl font-bold hover:border-blue-500">3</button>
+                <button onclick="enterExitPin('4')" class="h-13 py-3 rounded-2xl theme-card border font-fredoka text-xl font-bold hover:border-blue-500">4</button>
+                <button onclick="enterExitPin('5')" class="h-13 py-3 rounded-2xl theme-card border font-fredoka text-xl font-bold hover:border-blue-500">5</button>
+                <button onclick="enterExitPin('6')" class="h-13 py-3 rounded-2xl theme-card border font-fredoka text-xl font-bold hover:border-blue-500">6</button>
+                <button onclick="enterExitPin('7')" class="h-13 py-3 rounded-2xl theme-card border font-fredoka text-xl font-bold hover:border-blue-500">7</button>
+                <button onclick="enterExitPin('8')" class="h-13 py-3 rounded-2xl theme-card border font-fredoka text-xl font-bold hover:border-blue-500">8</button>
+                <button onclick="enterExitPin('9')" class="h-13 py-3 rounded-2xl theme-card border font-fredoka text-xl font-bold hover:border-blue-500">9</button>
+                <button onclick="closePinExitModal()" class="py-3 rounded-2xl bg-rose-500/15 text-rose-500 font-bold text-xs">Vazgeç</button>
+                <button onclick="enterExitPin('0')" class="h-13 py-3 rounded-2xl theme-card border font-fredoka text-xl font-bold hover:border-blue-500">0</button>
+                <button onclick="clearExitPin()" class="py-3 rounded-2xl bg-amber-500/15 text-amber-600 dark:text-amber-400 font-bold text-xs">Sil</button>
+            </div>
+            <p id="exitPinError" class="text-xs font-extrabold text-rose-500 h-4"></p>
+        </div>
+    </div>
+
+    <!-- ==========================================================================
+         JAVASCRIPT: TEMA YÖNETİMİ, STATE, FOTOĞRAF YÜKLEME, PIN KİLİDİ & ADAPTİF MOTOR
+         ========================================================================== -->
+    <script>
+        /* ==========================================================================
+           1. OTOMATİK SİSTEM KOYU/AÇIK MOD & CANLI TEMA YÖNETİCİSİ
+           ========================================================================== */
+        let themePreference = 'system'; // 'system' | 'light' | 'dark'
+        const systemDarkQuery = window.matchMedia('(prefers-color-scheme: dark)');
+
+        function applyTheme() {
+            const root = document.documentElement;
+            const shouldBeDark = themePreference === 'dark' || (themePreference === 'system' && systemDarkQuery.matches);
+            
+            if (shouldBeDark) {
+                root.classList.add('dark');
+            } else {
+                root.classList.remove('dark');
+            }
+
+            // Üst bar butonlarının aktif stilini güncelle
+            document.querySelectorAll('[data-theme-btn]').forEach(btn => {
+                const mode = btn.getAttribute('data-theme-btn');
+                if (mode === themePreference) {
+                    btn.className = 'px-2.5 sm:px-3 py-1.5 rounded-xl text-xs font-bold bg-blue-600 text-white transition';
+                } else {
+                    btn.className = 'px-2.5 sm:px-3 py-1.5 rounded-xl text-xs font-bold text-slate-500 dark:text-slate-300 hover:bg-slate-500/10 transition';
+                }
+            });
+
+            // Ayarlar sayfasındaki kartların aktif çerçevesini güncelle
+            document.querySelectorAll('[data-theme-card]').forEach(card => {
+                const mode = card.getAttribute('data-theme-card');
+                if (mode === themePreference) {
+                    card.classList.add('border-blue-500', 'ring-2', 'ring-blue-500/20');
+                } else {
+                    card.classList.remove('border-blue-500', 'ring-2', 'ring-blue-500/20');
+                }
+            });
+        }
+
+        function setThemePreference(mode) {
+            themePreference = mode;
+            applyTheme();
+            const labels = { system: 'Sistem temasına geçildi', light: 'Açık mod aktif', dark: 'Koyu mod aktif' };
+            showToast(labels[mode], 'info');
+        }
+
+        // Telefon/iPad işletim sistemi teması canlı değişirse otomatik tepki ver
+        systemDarkQuery.addEventListener('change', () => {
+            if (themePreference === 'system') applyTheme();
+        });
+
+        /* ==========================================================================
+           2. TOAST BİLDİRİM VE WEB AUDIO SES MOTORU
+           ========================================================================== */
+        let audioCtx = null;
+        function playSound(freq = 520, duration = 0.12, type = 'sine') {
+            try {
+                if (!audioCtx) audioCtx = new (window.AudioContext || window.webkitAudioContext)();
+                const osc = audioCtx.createOscillator();
+                const gain = audioCtx.createGain();
+                osc.type = type;
+                osc.frequency.setValueAtTime(freq, audioCtx.currentTime);
+                gain.gain.setValueAtTime(0.12, audioCtx.currentTime);
+                gain.gain.exponentialRampToValueAtTime(0.001, audioCtx.currentTime + duration);
+                osc.connect(gain);
+                gain.connect(audioCtx.destination);
+                osc.start();
+                osc.stop(audioCtx.currentTime + duration);
+            } catch (e) {}
+        }
+
+        function showToast(message, type = 'success') {
+            const container = document.getElementById('toastContainer');
+            const toast = document.createElement('div');
+            const colors = {
+                success: 'bg-emerald-600 text-white',
+                info: 'bg-blue-600 text-white',
+                warning: 'bg-amber-500 text-slate-950',
+                error: 'bg-rose-600 text-white'
+            };
+            toast.className = `${colors[type] || colors.info} px-4 py-3 rounded-2xl shadow-xl font-bold text-xs sm:text-sm animate-pop pointer-events-auto flex items-center justify-between gap-2`;
+            toast.innerHTML = `<span>${message}</span>`;
+            container.appendChild(toast);
+            setTimeout(() => {
+                toast.style.opacity = '0';
+                toast.style.transition = 'opacity 0.3s';
+                setTimeout(() => toast.remove(), 300);
+            }, 2800);
+        }
+
+        /* ==========================================================================
+           3. UYGULAMA ANA DURUMU (STATE)
+           ========================================================================== */
+        const appState = {
+            parentName: 'Ayşe Yılmaz',
+            childName: 'Efe',
+            childAge: 6,
+            kioskPin: '1234',
+            remoteDeviceLocked: true,
+            pairingCode: 'KCNT-2026',
+            dailyLimitMinutes: 30,
+            remainingMinutes: 25,
+            rewardBonusMinutes: 5,
+            contacts: [
+                { id: 'c1', name: 'Anne', role: 'Ebeveyn', avatar: '👩', photoUrl: null, busy: false },
+                { id: 'c2', name: 'Baba', role: 'Ebeveyn', avatar: '👨', photoUrl: null, busy: false },
+                { id: 'c3', name: 'Dede', role: 'Büyükanne / Büyükbaba', avatar: '👴', photoUrl: null, busy: true }
+            ],
+            adaptive: {
+                domain: 'attention',
+                level: 2,
+                consecutiveCorrect: 0,
+                streakCount: 0,
+                questionStart: 0,
+                reactionTimes: [1450, 1320, 1370],
+                scores: { attention: 84, memory: 78, logic: 82, language: 88 }
+            }
+        };
+
+        let uploadedPhotoDataUrl = null;
+        let selectedPresetAvatar = '👩';
+
+        /* ==========================================================================
+           4. ANA GÖRÜNÜM YÖNETİMİ
+           ========================================================================== */
+        function openView(viewName) {
+            playSound(480, 0.09);
+            ['landing', 'parent-auth', 'parent-dashboard', 'kid-activation', 'kid-kiosk'].forEach(v => {
+                document.getElementById(`view-${v}`).classList.add('hidden');
+            });
+            document.getElementById(`view-${viewName}`).classList.remove('hidden');
+
+            if (viewName === 'parent-dashboard') {
+                syncAllUI();
+            } else if (viewName === 'kid-kiosk') {
+                syncAllUI();
+                switchKidSubScreen(appState.remainingMinutes <= 0 ? 'timeup' : 'home');
+            }
+        }
+
+        function syncAllUI() {
+            // Ebeveyn paneli etiketleri
+            document.getElementById('parentHeaderGreeting').textContent = `Hoş Geldiniz, ${appState.parentName} 👋`;
+            document.getElementById('dashChildNameLabel').textContent = appState.childName;
+            document.getElementById('dashRemainingTime').textContent = `${appState.remainingMinutes} dk`;
+            document.getElementById('dashDailyLimit').textContent = appState.dailyLimitMinutes;
+            document.getElementById('dashAdaptiveLevel').textContent = `Seviye ${appState.adaptive.level} / 5`;
+            document.getElementById('dashContactCount').textContent = `${appState.contacts.length} Kişi`;
+
+            const avgMs = Math.round(appState.adaptive.reactionTimes.reduce((a, b) => a + b, 0) / appState.adaptive.reactionTimes.length);
+            document.getElementById('dashAvgReaction').textContent = `${avgMs.toLocaleString('tr-TR')} ms`;
+
+            // Gelişim barları
+            ['attention', 'memory', 'logic', 'language'].forEach(dom => {
+                const val = appState.adaptive.scores[dom];
+                document.getElementById(`ovScore-${dom}`).textContent = `%${val}`;
+                document.getElementById(`ovBar-${dom}`).style.width = `${val}%`;
+            });
+
+            // Ekran süresi & ödül ayarları
+            document.getElementById('sliderLimitValue').textContent = `${appState.dailyLimitMinutes} dk`;
+            document.getElementById('dailyLimitSlider').value = appState.dailyLimitMinutes;
+            document.getElementById('stCurrentRemDisplay').textContent = `${appState.remainingMinutes} dk`;
+            document.getElementById('rewardBonusValue').textContent = `+${appState.rewardBonusMinutes} dk`;
+            document.getElementById('pinUpdateInput').value = appState.kioskPin;
+            document.getElementById('pairingCodeBadge').textContent = appState.pairingCode;
+
+            // Çocuk Kiosk ekranı etiketleri
+            document.getElementById('kidGreetingName').textContent = appState.childName;
+            document.getElementById('kidRemainingTimeBadge').textContent = `${appState.remainingMinutes} dk`;
+            const pct = Math.min(100, Math.max(0, Math.round((appState.remainingMinutes / appState.dailyLimitMinutes) * 100)));
+            document.getElementById('kidTimeProgressBar').style.width = `${pct}%`;
+            document.getElementById('kidHomeLevelBadge').textContent = appState.adaptive.level;
+            document.getElementById('kidHomeBonusText').textContent = appState.rewardBonusMinutes;
+            document.getElementById('gameStreakBonusLabel').textContent = appState.rewardBonusMinutes;
+            document.getElementById('timeupBonusLabel').textContent = appState.rewardBonusMinutes;
+            document.getElementById('timeupBtnBonus').textContent = appState.rewardBonusMinutes;
+
+            // Uzaktan tam cihaz kilidi durum senkronu
+            const lockPill = document.getElementById('remoteLockStatusPill');
+            const lockSub = document.getElementById('remoteLockSubtext');
+            const lockBtn = document.getElementById('remoteLockToggleBtn');
+            const kidExitIcon = document.getElementById('kidExitLockIcon');
+            const kidExitText = document.getElementById('kidExitLockText');
+
+            if (appState.remoteDeviceLocked) {
+                lockPill.className = 'px-3 py-1 rounded-full bg-emerald-500/15 text-emerald-600 dark:text-emerald-400 text-xs font-extrabold';
+                lockPill.textContent = '🔒 Tam Cihaz Kilidi Aktif';
+                lockSub.textContent = "Çocuk cihazı KidCont'a kilitli";
+                lockBtn.className = 'bubbly-btn px-3.5 py-2 rounded-xl bg-amber-500 hover:bg-amber-600 text-white font-bold text-xs shadow';
+                lockBtn.textContent = '🔓 Kilidi Uzaktan Aç';
+                kidExitIcon.textContent = '🔒';
+                kidExitText.textContent = 'Ebeveyn Çıkışı';
+            } else {
+                lockPill.className = 'px-3 py-1 rounded-full bg-amber-500/15 text-amber-600 dark:text-amber-400 text-xs font-extrabold';
+                lockPill.textContent = '🔓 Kilit Uzaktan Açıldı';
+                lockSub.textContent = 'Çocuk cihazından serbest çıkış açık';
+                lockBtn.className = 'bubbly-btn px-3.5 py-2 rounded-xl bg-emerald-600 hover:bg-emerald-500 text-white font-bold text-xs shadow';
+                lockBtn.textContent = '🔒 Cihazı Tekrar Kilitle';
+                kidExitIcon.textContent = '🔓';
+                kidExitText.textContent = 'Kilit Açık (Çıkış)';
+            }
+
+            renderDashboardContacts();
+            renderKidWidgetContacts();
+        }
+
+        /* ==========================================================================
+           5. EBEVEYN GİRİŞ, KAYIT & PANEL SEKMELERİ
+           ========================================================================== */
+        function switchAuthMode(mode) {
+            const loginForm = document.getElementById('parentLoginForm');
+            const regForm = document.getElementById('parentRegisterForm');
+            const tabLogin = document.getElementById('authTabLogin');
+            const tabReg = document.getElementById('authTabRegister');
+
+            if (mode === 'login') {
+                loginForm.classList.remove('hidden');
+                regForm.classList.add('hidden');
+                tabLogin.className = 'py-2.5 rounded-xl bg-blue-600 text-white font-bold text-sm transition';
+                tabReg.className = 'py-2.5 rounded-xl text-slate-500 dark:text-slate-300 font-bold text-sm transition';
+            } else {
+                loginForm.classList.add('hidden');
+                regForm.classList.remove('hidden');
+                tabReg.className = 'py-2.5 rounded-xl bg-blue-600 text-white font-bold text-sm transition';
+                tabLogin.className = 'py-2.5 rounded-xl text-slate-500 dark:text-slate-300 font-bold text-sm transition';
+            }
+        }
+
+        function handleParentLogin(e) {
+            e.preventDefault();
+            showToast('Ebeveyn paneline başarıyla giriş yapıldı.', 'success');
+            openView('parent-dashboard');
+        }
+
+        function quickDemoLogin() {
+            showToast('Demo ebeveyn hesabı yüklendi.', 'info');
+            openView('parent-dashboard');
+        }
+
+        function handleParentRegister(e) {
+            e.preventDefault();
+            appState.parentName = document.getElementById('regParentName').value.trim() || 'Ebeveyn';
+            appState.childName = document.getElementById('regChildName').value.trim() || 'Çocuk';
+            appState.childAge = parseInt(document.getElementById('regChildAge').value, 10);
+            const pin = document.getElementById('regKioskPin').value.trim();
+            if (/^\d{4}$/.test(pin)) {
+                appState.kioskPin = pin;
+            }
+            showToast(`Hesap oluşturuldu! Kiosk çıkış PIN'i: ${appState.kioskPin}`, 'success');
+            openView('parent-dashboard');
+        }
+
+        function switchParentTab(tabName) {
+            playSound(520, 0.08);
+            ['overview', 'contacts', 'pairing', 'screentime', 'settings'].forEach(t => {
+                document.getElementById(`ptab-${t}`).classList.add('hidden');
+            });
+            document.getElementById(`ptab-${tabName}`).classList.remove('hidden');
+
+            document.querySelectorAll('.parent-nav-btn').forEach(btn => {
+                const active = btn.getAttribute('data-ptab') === tabName;
+                btn.className = active
+                    ? 'parent-nav-btn flex items-center gap-3 px-4 py-3 rounded-2xl bg-blue-600 text-white font-bold text-sm whitespace-nowrap transition'
+                    : 'parent-nav-btn flex items-center gap-3 px-4 py-3 rounded-2xl hover:bg-slate-500/10 font-bold text-sm whitespace-nowrap transition';
+            });
+        }
+
+        /* ==========================================================================
+           6. ONAYLI KİŞİ EKLEME & FOTOĞRAF YÜKLEME YÖNETİMİ
+           ========================================================================== */
+        function previewUploadedPhoto(event) {
+            const file = event.target.files[0];
+            if (!file) return;
+            const reader = new FileReader();
+            reader.onload = function(e) {
+                uploadedPhotoDataUrl = e.target.result;
+                const img = document.getElementById('contactPhotoPreview');
+                img.src = uploadedPhotoDataUrl;
+                img.classList.remove('hidden');
+                document.getElementById('contactPhotoPlaceholder').classList.add('hidden');
+            };
+            reader.readAsDataURL(file);
+        }
+
+        function selectPresetAvatar(emoji) {
+            selectedPresetAvatar = emoji;
+            uploadedPhotoDataUrl = null;
+            document.getElementById('contactPhotoPreview').classList.add('hidden');
+            document.getElementById('contactPhotoPlaceholder').classList.remove('hidden');
+            document.getElementById('contactPhotoInput').value = '';
+
+            document.querySelectorAll('.preset-av-btn').forEach(btn => {
+                if (btn.textContent.trim() === emoji) {
+                    btn.classList.add('ring-2', 'ring-blue-500');
+                } else {
+                    btn.classList.remove('ring-2', 'ring-blue-500');
+                }
+            });
+        }
+
+        function handleAddContact(e) {
+            e.preventDefault();
+            const nameInput = document.getElementById('newContactName');
+            const roleInput = document.getElementById('newContactRole');
+            const name = nameInput.value.trim();
+            if (!name) return;
+
+            appState.contacts.push({
+                id: 'c_' + Date.now(),
+                name: name,
+                role: roleInput.value,
+                avatar: selectedPresetAvatar,
+                photoUrl: uploadedPhotoDataUrl,
+                busy: false
+            });
+
+            // Formu sıfırla
+            nameInput.value = '';
+            uploadedPhotoDataUrl = null;
+            document.getElementById('contactPhotoPreview').classList.add('hidden');
+            document.getElementById('contactPhotoPlaceholder').classList.remove('hidden');
+            document.getElementById('contactPhotoInput').value = '';
+
+            syncAllUI();
+            showToast(`${name} onaylı listeye ve çocuk widget'ına eklendi!`, 'success');
+        }
+
+        function toggleContactBusy(id) {
+            const person = appState.contacts.find(c => c.id === id);
+            if (!person) return;
+            person.busy = !person.busy;
+            syncAllUI();
+            showToast(`${person.name} durumu: ${person.busy ? 'Meşgul (Bekleme Modu)' : 'Müsait'}`, 'info');
+        }
+
+        function removeContact(id) {
+            if (appState.contacts.length <= 1) {
+                showToast('En az bir onaylı kişi kalmalıdır.', 'warning');
+                return;
+            }
+            appState.contacts = appState.contacts.filter(c => c.id !== id);
+            syncAllUI();
+            showToast('Kişi onaylı listeden çıkarıldı.', 'info');
+        }
+
+        function renderDashboardContacts() {
+            const container = document.getElementById('dashboardContactsGrid');
+            container.innerHTML = '';
+
+            appState.contacts.forEach(c => {
+                const avatarHtml = c.photoUrl
+                    ? `<img src="${c.photoUrl}" alt="${c.name}" class="w-14 h-14 rounded-full object-cover border-2 border-blue-400">`
+                    : `<div class="w-14 h-14 rounded-full bg-blue-500/15 flex items-center justify-center text-3xl">${c.avatar}</div>`;
+
+                const card = document.createElement('div');
+                card.className = 'theme-card border rounded-2xl p-4 flex items-center justify-between gap-3';
+                card.innerHTML = `
+                    <div class="flex items-center gap-3 min-w-0">
+                        ${avatarHtml}
+                        <div class="truncate">
+                            <h4 class="font-bold text-base truncate">${c.name}</h4>
+                            <p class="text-xs text-slate-500 dark:text-slate-400 truncate">${c.role}</p>
+                        </div>
+                    </div>
+                    <div class="flex items-center gap-1.5 shrink-0">
+                        <button onclick="toggleContactBusy('${c.id}')" class="px-2.5 py-1.5 rounded-xl text-[11px] font-extrabold transition ${
+                            c.busy
+                                ? 'bg-amber-500/15 text-amber-600 dark:text-amber-400'
+                                : 'bg-emerald-500/15 text-emerald-600 dark:text-emerald-400'
+                        }">
+                            ${c.busy ? '⏳ Meşgul' : '🟢 Müsait'}
+                        </button>
+                        <button onclick="removeContact('${c.id}')" class="w-8 h-8 rounded-xl bg-rose-500/10 hover:bg-rose-500/20 text-rose-500 text-xs font-bold" title="Sil">✕</button>
+                    </div>
+                `;
+                container.appendChild(card);
+            });
+        }
+
+        /* ==========================================================================
+           7. QR EŞLEŞTİRME, KİOSK PIN GÜNCELLEME & EKRAN SÜRESİ AYARLARI
+           ========================================================================== */
+        function regeneratePairingCode() {
+            const randomNum = Math.floor(1000 + Math.random() * 9000);
+            appState.pairingCode = `KCNT-${randomNum}`;
+            syncAllUI();
+            showToast(`Yeni eşleştirme kodu üretildi: ${appState.pairingCode}`, 'info');
+        }
+
+        function toggleRemoteDeviceLock() {
+            appState.remoteDeviceLocked = !appState.remoteDeviceLocked;
+            syncAllUI();
+            if (appState.remoteDeviceLocked) {
+                showToast("Tam cihaz kilidi aktif edildi. Çocuk cihazı KidCont'a kilitlendi.", 'success');
+            } else {
+                showToast('Cihaz kilidi ebeveyn panelinden uzaktan açıldı.', 'warning');
+            }
+        }
+
+        function updateKioskPin() {
+            const val = document.getElementById('pinUpdateInput').value.trim();
+            if (!/^\d{4}$/.test(val)) {
+                showToast('Lütfen 4 haneli sayısal bir PIN girin.', 'error');
+                return;
+            }
+            appState.kioskPin = val;
+            showToast(`Kiosk çıkış PIN şifresi "${val}" olarak güncellendi.`, 'success');
+        }
+
+        function updateScreenTimeSettings() {
+            const val = parseInt(document.getElementById('dailyLimitSlider').value, 10);
+            appState.dailyLimitMinutes = val;
+            if (appState.remainingMinutes > val) {
+                appState.remainingMinutes = val;
+            }
+            syncAllUI();
+        }
+
+        function setRewardBonusMinutes(mins) {
+            appState.rewardBonusMinutes = mins;
+            document.querySelectorAll('.bonus-opt-btn').forEach(btn => {
+                const bVal = parseInt(btn.getAttribute('data-bonus-btn'), 10);
+                btn.className = bVal === mins
+                    ? 'bonus-opt-btn py-3 rounded-2xl bg-emerald-600 text-white font-fredoka font-bold text-base'
+                    : 'bonus-opt-btn py-3 rounded-2xl theme-card border font-fredoka font-bold text-base';
+            });
+            syncAllUI();
+            showToast(`Oyun ödül süresi +${mins} dakika olarak ayarlandı.`, 'success');
+        }
+
+        function simulateTimeDrain() {
+            appState.remainingMinutes = 0;
+            syncAllUI();
+            showToast('Çocuğun kalan süresi 0 dk olarak ayarlandı. Çocuk modunu açarak Pozitif Geçişi test edin.', 'warning');
+        }
+
+        function resetChildRemainingTime() {
+            appState.remainingMinutes = appState.dailyLimitMinutes;
+            syncAllUI();
+            showToast(`Kalan süre ${appState.dailyLimitMinutes} dakikaya yenilendi.`, 'success');
+        }
+
+        /* ==========================================================================
+           8. ÇOCUK CİHAZI AKTİVASYONU & KİOSK ÇIKIŞ PIN KİLİDİ
+           ========================================================================== */
+        function switchKidActivationMode(mode) {
+            const qrBox = document.getElementById('kidAct-qr');
+            const credsBox = document.getElementById('kidAct-creds');
+            const tabQr = document.getElementById('kidActTabQR');
+            const tabCreds = document.getElementById('kidActTabCreds');
+
+            if (mode === 'qr') {
+                qrBox.classList.remove('hidden');
+                credsBox.classList.add('hidden');
+                tabQr.className = 'py-2.5 rounded-xl bg-emerald-600 text-white font-bold text-xs sm:text-sm transition';
+                tabCreds.className = 'py-2.5 rounded-xl text-slate-500 dark:text-slate-300 font-bold text-xs sm:text-sm transition';
+            } else {
+                qrBox.classList.add('hidden');
+                credsBox.classList.remove('hidden');
+                tabCreds.className = 'py-2.5 rounded-xl bg-emerald-600 text-white font-bold text-xs sm:text-sm transition';
+                tabQr.className = 'py-2.5 rounded-xl text-slate-500 dark:text-slate-300 font-bold text-xs sm:text-sm transition';
+            }
+        }
+
+        function simulateQrScanSuccess() {
+            playSound(660, 0.15, 'triangle');
+            showToast('QR kod doğrulandı! Cihaz kilitli çocuk modunda başlatıldı.', 'success');
+            openView('kid-kiosk');
+        }
+
+        function handleKidCredsActivation(e) {
+            e.preventDefault();
+            playSound(660, 0.15, 'triangle');
+            showToast('Ebeveyn doğrulaması başarılı! Çocuk modu kilitlendi.', 'success');
+            openView('kid-kiosk');
+        }
+
+        function launchKidModeDirectly() {
+            showToast(`Çocuk modu başlatıldı. Çıkış PIN'i: ${appState.kioskPin}`, 'info');
+            openView('kid-kiosk');
+        }
+
+        function handleKidExitClick() {
+            if (!appState.remoteDeviceLocked) {
+                playSound(680, 0.15, 'triangle');
+                showToast('Ebeveyn panelinden uzaktan kilit açıldığı için PIN gerekmeden çıkış yapıldı.', 'info');
+                openView('parent-dashboard');
+                return;
+            }
+            openPinExitModal();
+        }
+
+        // Çıkış PIN Modal Kontrolleri
+        let currentExitPinEntry = '';
+
+        function openPinExitModal() {
+            playSound(400, 0.08);
+            currentExitPinEntry = '';
+            updateExitPinDots();
+            document.getElementById('exitPinError').textContent = '';
+            document.getElementById('kioskExitModal').classList.remove('hidden');
+        }
+
+        function closePinExitModal() {
+            document.getElementById('kioskExitModal').classList.add('hidden');
+        }
+
+        function enterExitPin(digit) {
+            if (currentExitPinEntry.length >= 4) return;
+            playSound(540, 0.07);
+            currentExitPinEntry += digit;
+            updateExitPinDots();
+
+            if (currentExitPinEntry.length === 4) {
+                if (currentExitPinEntry === appState.kioskPin) {
+                    playSound(780, 0.18, 'triangle');
+                    closePinExitModal();
+                    showToast('Ebeveyn PIN doğrulandı. Çıkış yapıldı.', 'success');
+                    openView('parent-dashboard');
+                } else {
+                    playSound(240, 0.22);
+                    document.getElementById('exitPinError').textContent = 'Hatalı Ebeveyn PIN Şifresi! Çıkış engellendi.';
+                    setTimeout(() => {
+                        currentExitPinEntry = '';
+                        updateExitPinDots();
+                    }, 600);
+                }
+            }
+        }
+
+        function clearExitPin() {
+            currentExitPinEntry = '';
+            updateExitPinDots();
+        }
+
+        function updateExitPinDots() {
+            const dots = document.getElementById('exitPinDots').children;
+            for (let i = 0; i < 4; i++) {
+                dots[i].className = i < currentExitPinEntry.length
+                    ? 'w-4 h-4 rounded-full bg-amber-500 scale-110 transition'
+                    : 'w-4 h-4 rounded-full bg-slate-300 dark:bg-slate-700 transition';
+            }
+        }
+
+        /* ==========================================================================
+           9. ÇOCUK WIDGET KARTLARI, WEBRTC ARAMA & UYARLANABİLİR OYUN MOTORU
+           ========================================================================== */
+        function renderKidWidgetContacts() {
+            const grid = document.getElementById('kidWidgetContactsGrid');
+            grid.innerHTML = '';
+
+            appState.contacts.forEach(person => {
+                const btn = document.createElement('button');
+                btn.onclick = () => initiateKidCall(person);
+                btn.className = 'bubbly-btn theme-surface border-2 hover:border-blue-500 rounded-[2.2rem] p-6 flex flex-col items-center justify-center text-center group';
+
+                const mediaHtml = person.photoUrl
+                    ? `<img src="${person.photoUrl}" alt="${person.name}" class="w-24 h-24 sm:w-28 sm:h-28 rounded-full object-cover border-4 border-blue-400 shadow-md mb-3 group-hover:scale-105 transition-transform">`
+                    : `<div class="w-24 h-24 sm:w-28 sm:h-28 rounded-full bg-gradient-to-br from-blue-400/20 to-emerald-400/20 border-4 border-blue-400/50 flex items-center justify-center text-5xl sm:text-6xl mb-3 group-hover:scale-105 transition-transform">${person.avatar}</div>`;
+
+                const badgeHtml = person.busy
+                    ? `<span class="inline-flex items-center gap-1.5 px-3.5 py-1 rounded-full bg-amber-500/15 text-amber-600 dark:text-amber-400 text-xs font-extrabold"><span class="w-2 h-2 rounded-full bg-amber-500"></span> Şu An Meşgul</span>`
+                    : `<span class="inline-flex items-center gap-1.5 px-3.5 py-1 rounded-full bg-emerald-500/15 text-emerald-600 dark:text-emerald-400 text-xs font-extrabold"><span class="w-2 h-2 rounded-full bg-emerald-500 animate-pulse"></span> Dokun & Ara</span>`;
+
+                btn.innerHTML = `
+                    ${mediaHtml}
+                    <h3 class="font-fredoka text-2xl sm:text-3xl font-bold mb-1.5">${person.name}</h3>
+                    ${badgeHtml}
+                `;
+                grid.appendChild(btn);
+            });
+        }
+
+        function switchKidSubScreen(sub) {
+            ['home', 'call', 'busy', 'games', 'timeup'].forEach(s => {
+                document.getElementById(`kidSub-${s}`).classList.add('hidden');
+            });
+            document.getElementById(`kidSub-${sub}`).classList.remove('hidden');
+
+            const backBtn = document.getElementById('kidBackHomeBtn');
+            if (sub === 'home' || sub === 'timeup') {
+                backBtn.classList.add('hidden');
+            } else {
+                backBtn.classList.remove('hidden');
+            }
+
+            if (sub === 'call') {
+                resizeKidCanvas();
+            } else if (sub === 'games') {
+                renderKidAdaptiveQuestion();
+            }
+        }
+
+        function initiateKidCall(person) {
+            playSound(580, 0.15);
+            if (person.busy) {
+                document.getElementById('busyPersonName').textContent = person.name;
+                switchKidSubScreen('busy');
+                return;
+            }
+
+            const mediaTarget = document.getElementById('callTargetMedia');
+            mediaTarget.innerHTML = person.photoUrl
+                ? `<img src="${person.photoUrl}" class="w-24 h-24 sm:w-28 sm:h-28 rounded-full object-cover border-4 border-white shadow-lg">`
+                : `<span class="text-6xl sm:text-7xl">${person.avatar}</span>`;
+
+            document.getElementById('callTargetLabel').textContent = `${person.name} (Canlı WebRTC)`;
+            switchKidSubScreen('call');
+            showToast(`${person.name} ile şifreli bağlantı kuruldu!`, 'success');
+        }
+
+        function openSoloCreativeSpace() {
+            document.getElementById('callTargetMedia').innerHTML = `<span class="text-6xl sm:text-7xl">🦉</span>`;
+            document.getElementById('callTargetLabel').textContent = 'Bilge Baykuş Eşlik Ediyor';
+            switchKidSubScreen('call');
+        }
+
+        function sendQuickVoiceCheer() {
+            playSound(720, 0.2, 'triangle');
+            showToast('Sesli notun şifrelenip gönderildi! ❤️', 'success');
+        }
+
+        // Görüşme İçi Çizim & Hikâye
+        function switchCallActivity(act) {
+            document.getElementById('callAct-draw').classList.toggle('hidden', act !== 'draw');
+            document.getElementById('callAct-story').classList.toggle('hidden', act !== 'story');
+            document.getElementById('callActBtn-draw').className = act === 'draw'
+                ? 'px-4 py-2 rounded-xl bg-blue-600 text-white font-fredoka font-bold text-sm'
+                : 'px-4 py-2 rounded-xl theme-card border font-fredoka font-bold text-sm';
+            document.getElementById('callActBtn-story').className = act === 'story'
+                ? 'px-4 py-2 rounded-xl bg-blue-600 text-white font-fredoka font-bold text-sm'
+                : 'px-4 py-2 rounded-xl theme-card border font-fredoka font-bold text-sm';
+            if (act === 'draw') resizeKidCanvas();
+        }
+
+        const kidCanvas = document.getElementById('kidSharedCanvas');
+        const kidCtx = kidCanvas.getContext('2d');
+        let kidDrawing = false;
+        let kidBrushColor = '#EF4444';
+
+        function resizeKidCanvas() {
+            const wrap = kidCanvas.parentElement;
+            if (!wrap || wrap.clientWidth === 0) return;
+            kidCanvas.width = wrap.clientWidth;
+            kidCanvas.height = Math.max(200, wrap.clientHeight);
+            kidCtx.lineCap = 'round';
+            kidCtx.lineJoin = 'round';
+            kidCtx.lineWidth = 7;
+        }
+        window.addEventListener('resize', resizeKidCanvas);
+
+        function setKidBrush(c) { kidBrushColor = c; }
+        function clearKidCanvas() { kidCtx.clearRect(0, 0, kidCanvas.width, kidCanvas.height); }
+
+        function getKidCanvasPos(e) {
+            const rect = kidCanvas.getBoundingClientRect();
+            const cx = e.touches ? e.touches[0].clientX : e.clientX;
+            const cy = e.touches ? e.touches[0].clientY : e.clientY;
+            return { x: cx - rect.left, y: cy - rect.top };
+        }
+
+        kidCanvas.addEventListener('mousedown', e => { kidDrawing = true; const p = getKidCanvasPos(e); kidCtx.beginPath(); kidCtx.moveTo(p.x, p.y); });
+        kidCanvas.addEventListener('mousemove', e => { if (!kidDrawing) return; const p = getKidCanvasPos(e); kidCtx.strokeStyle = kidBrushColor; kidCtx.lineTo(p.x, p.y); kidCtx.stroke(); });
+        window.addEventListener('mouseup', () => { kidDrawing = false; });
+
+        kidCanvas.addEventListener('touchstart', e => { e.preventDefault(); kidDrawing = true; const p = getKidCanvasPos(e); kidCtx.beginPath(); kidCtx.moveTo(p.x, p.y); }, { passive: false });
+        kidCanvas.addEventListener('touchmove', e => { e.preventDefault(); if (!kidDrawing) return; const p = getKidCanvasPos(e); kidCtx.strokeStyle = kidBrushColor; kidCtx.lineTo(p.x, p.y); kidCtx.stroke(); }, { passive: false });
+        kidCanvas.addEventListener('touchend', () => { kidDrawing = false; });
+
+        const kidStories = [
+            { emoji: '☁️', title: 'Minik Bulutun Uzay Yolculuğu', body: 'Bir varmış bir yokmuş, gökyüzünde pamuk gibi yumuşak, meraklı mı meraklı Pofuduk adında bir bulut yaşarmış.' },
+            { emoji: '🚀', title: 'Yıldızlarla Saklambaç', body: 'Pofuduk bir gün parlayan sarı yıldızlarla saklambaç oynamaya karar vermiş ve neşeyle gökyüzünde süzülmüş.' },
+            { emoji: '🌈', title: 'Gökkuşağı Köprüsü', body: 'Oyunun sonunda güneş gülümsemiş ve yedi renkli kocaman bir gökkuşağı köprüsü açılmış!' }
+        ];
+        let kidStoryIndex = 0;
+        function turnKidStoryPage(dir) {
+            kidStoryIndex = (kidStoryIndex + dir + kidStories.length) % kidStories.length;
+            const s = kidStories[kidStoryIndex];
+            document.getElementById('kidStoryEmoji').textContent = s.emoji;
+            document.getElementById('kidStoryBadge').textContent = `Sayfa ${kidStoryIndex + 1} / ${kidStories.length}`;
+            document.getElementById('kidStoryTitle').textContent = s.title;
+            document.getElementById('kidStoryBody').textContent = s.body;
+        }
+
+        // Uyarlanabilir Zekâ Oyunları (2-Yukarı 1-Aşağı + Süre Ödülü)
+        const kidQuestionPool = {
+            attention: [
+                { title: 'Farklı Olan Hayvanı Bul!', sub: 'Diğerlerinden farklı olana dokun.', items: ['🐧', '🐧', '🐥', '🐧'], ans: 2 },
+                { title: 'Farklı Meyveyi Seç!', sub: 'Hangisi diğerlerinden farklı?', items: ['🍎', '🍎', '🍎', '🍌'], ans: 3 },
+                { title: 'Güneşi Bul!', sub: 'Bulutların arasındaki güneşe dokun.', items: ['☁️', '☀️', '☁️', '☁️'], ans: 1 }
+            ],
+            memory: [
+                { title: 'Parlayan Yıldız Hangisi?', sub: 'Gökyüzündeki yıldızı seç.', items: ['🌙', '⭐', '☁️', '⚡'], ans: 1 },
+                { title: 'Denizde Yaşayan Canlı Hangisi?', sub: 'Balığı bul ve dokun!', items: ['🐘', '🦒', '🦓', '🐠'], ans: 3 }
+            ],
+            logic: [
+                { title: 'Örüntüyü Tamamla: 🍎 🍌 🍎 ?', sub: 'Sırada hangi meyve gelmeli?', items: ['🍌', '🍇', '🍉', '🍓'], ans: 0 },
+                { title: 'Hangisi Gökyüzünde Uçar?', sub: 'Mantığını kullan ve seç!', items: ['🚗', '🚂', '✈️', '🚢'], ans: 2 }
+            ]
+        };
+        let activeKidQ = null;
+
+        function setKidGameDomain(dom) {
+            appState.adaptive.domain = dom;
+            document.querySelectorAll('.gdom-btn').forEach(b => {
+                const active = b.getAttribute('data-gdom') === dom;
+                b.className = active
+                    ? 'gdom-btn px-4 py-2 rounded-xl bg-purple-600 text-white font-fredoka font-bold text-sm'
+                    : 'gdom-btn px-4 py-2 rounded-xl theme-card border font-fredoka font-bold text-sm';
+            });
+            renderKidAdaptiveQuestion();
+        }
+
+        function renderKidAdaptiveQuestion() {
+            const list = kidQuestionPool[appState.adaptive.domain];
+            const q = list[Math.floor(Math.random() * list.length)];
+            activeKidQ = q;
+            appState.adaptive.questionStart = performance.now();
+
+            document.getElementById('kidGameLevelText').textContent = appState.adaptive.level;
+            document.getElementById('kidGameTitle').textContent = q.title;
+            document.getElementById('kidGameSubtitle').textContent = `Seviye ${appState.adaptive.level} • ${q.sub}`;
+
+            const box = document.getElementById('kidGameOptions');
+            box.innerHTML = '';
+            q.items.forEach((em, idx) => {
+                const btn = document.createElement('button');
+                btn.onclick = () => checkKidGameAnswer(idx, btn);
+                btn.className = 'bubbly-btn min-h-[115px] sm:min-h-[135px] rounded-3xl theme-card border-2 hover:border-emerald-500 flex items-center justify-center text-5xl sm:text-6xl shadow-sm';
+                btn.textContent = em;
+                box.appendChild(btn);
+            });
+        }
+
+        function checkKidGameAnswer(idx, btn) {
+            const ms = Math.round(performance.now() - appState.adaptive.questionStart);
+            appState.adaptive.reactionTimes.push(ms);
+            const fb = document.getElementById('kidGameFeedback');
+
+            if (idx === activeKidQ.ans) {
+                playSound(740, 0.16, 'triangle');
+                btn.classList.add('bg-emerald-500/20', 'border-emerald-500');
+                appState.adaptive.consecutiveCorrect++;
+                appState.adaptive.streakCount++;
+
+                const d = appState.adaptive.domain;
+                appState.adaptive.scores[d] = Math.min(100, appState.adaptive.scores[d] + 2);
+
+                if (appState.adaptive.consecutiveCorrect >= 2 && appState.adaptive.level < 5) {
+                    appState.adaptive.level++;
+                    appState.adaptive.consecutiveCorrect = 0;
+                    fb.textContent = `🚀 Harika! Zorluk Seviye ${appState.adaptive.level} oldu!`;
+                } else {
+                    fb.textContent = `🌟 Doğru bildin! Tepki süren: ${ms} ms`;
+                }
+
+                // 3 Görev tamamlandığında ÖDÜL SÜRE EKLE!
+                if (appState.adaptive.streakCount >= 3) {
+                    appState.adaptive.streakCount = 0;
+                    appState.remainingMinutes += appState.rewardBonusMinutes;
+                    syncAllUI();
+                    triggerConfetti();
+                    showToast(`🎉 Tebrikler! +${appState.rewardBonusMinutes} Dakika Ekstra Süre Kazandın!`, 'success');
+                }
+
+                updateKidStreakBar();
+                setTimeout(renderKidAdaptiveQuestion, 750);
+            } else {
+                playSound(260, 0.2);
+                btn.classList.add('bg-rose-500/20', 'border-rose-500');
+                appState.adaptive.consecutiveCorrect = 0;
+                if (appState.adaptive.level > 1) appState.adaptive.level--;
+                document.getElementById('kidGameLevelText').textContent = appState.adaptive.level;
+                fb.textContent = `Tekrar dene! Seviye ${appState.adaptive.level} olarak ayarlandı 💪`;
+            }
+        }
+
+        function updateKidStreakBar() {
+            const c = appState.adaptive.streakCount;
+            document.getElementById('kidStreakLabel').textContent = `${c} / 3 Görev`;
+            document.getElementById('kidStreakBar').style.width = `${(c / 3) * 100}%`;
+        }
+
+        function triggerConfetti() {
+            const colors = ['#F59E0B', '#3B82F6', '#EF4444', '#10B981', '#8B5CF6'];
+            for (let i = 0; i < 40; i++) {
+                const el = document.createElement('div');
+                el.className = 'confetti';
+                el.style.left = `${Math.random() * 100}vw`;
+                el.style.top = '-12px';
+                el.style.backgroundColor = colors[Math.floor(Math.random() * colors.length)];
+                el.style.animationDuration = `${1.3 + Math.random()}s`;
+                document.body.appendChild(el);
+                setTimeout(() => el.remove(), 2400);
+            }
+        }
+
+        // İlk Yükleme
+        window.onload = function() {
+            applyTheme();
+            syncAllUI();
+        };
+    </script>
+</body>
+</html>
