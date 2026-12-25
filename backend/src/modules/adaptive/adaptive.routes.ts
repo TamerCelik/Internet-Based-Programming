@@ -8,7 +8,8 @@ import {
   ParentJwtPayload,
   requireChildOrParentAuth,
 } from '../../middleware/auth.middleware';
-import { buildTaskParameters, computeNextDifficulty } from './adaptive.engine';
+import { computeNextDifficulty } from './adaptive.engine';
+import { generateAdaptiveTask, generateSmartWaitMiniTask } from './task.generator';
 
 export const adaptiveRouter = Router();
 
@@ -56,8 +57,27 @@ adaptiveRouter.get('/next-task', requireChildOrParentAuth, async (req, res, next
       throw new AppError('Child not found', 404);
     }
 
-    const task = buildTaskParameters(categoryParse.data, child.currentDifficultyLevel);
+    const task = generateAdaptiveTask(categoryParse.data, child.currentDifficultyLevel);
     res.json({ task });
+  } catch (err) {
+    next(err);
+  }
+});
+
+/// Ebeveyn meşgul olduğunda Akıllı Bekleme Modu için düşük stresli mini görev üretir.
+adaptiveRouter.get('/smart-wait-task', requireChildOrParentAuth, async (req, res, next) => {
+  try {
+    const childId = await resolveChildId(req);
+    const child = await prisma.child.findUnique({
+      where: { id: childId },
+      select: { id: true, currentDifficultyLevel: true },
+    });
+    if (!child) {
+      throw new AppError('Child not found', 404);
+    }
+
+    const task = generateSmartWaitMiniTask(child.currentDifficultyLevel);
+    res.json({ smartWaitMode: true, task });
   } catch (err) {
     next(err);
   }
@@ -115,7 +135,7 @@ adaptiveRouter.post('/submit', requireChildOrParentAuth, async (req, res, next) 
       session,
       adaptive: adaptiveResult,
       child: updatedChild,
-      nextTask: buildTaskParameters(data.category, adaptiveResult.nextLevel),
+      nextTask: generateAdaptiveTask(data.category, adaptiveResult.nextLevel),
     });
   } catch (err) {
     next(err);

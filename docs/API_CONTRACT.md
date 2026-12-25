@@ -42,7 +42,9 @@
 ## 5. Uyarlanabilir Kişisel Gelişim Motoru (`/api/adaptive`)
 - `GET /api/adaptive/next-task?category=ATTENTION` *(Child veya Parent Auth)*
   - Kategoriler: `ATTENTION`, `MEMORY`, `LOGIC`, `LANGUAGE`
-  - Response (`200`): `{ task: { category, difficultyLevel, prompt, itemCount, timeLimitSec } }`
+  - Response (`200`): `{ task: { taskId, category, difficultyLevel, prompt, timeLimitSec, payload } }` (oynanabilir seçenekler/kartlar/örüntü ile)
+- `GET /api/adaptive/smart-wait-task` *(Child veya Parent Auth)*
+  - Ebeveyn meşgulken (`call:busy`) Akıllı Bekleme Modu için düşük stresli mini görev döner.
 - `POST /api/adaptive/submit` *(Child veya Parent Auth)*
   - Body: `{ "category": "MEMORY", "isCorrect": true, "reactionTimeMs": 3200 }` *(Ebeveyn çağırıyorsa `childId` eklenir)*
   - Response (`201`): `{ session, adaptive: { nextLevel, nextConsecutiveCorrect, adjustment, reason }, child, nextTask }`
@@ -56,9 +58,14 @@
 ## 7. Ebeveyn Analitik Paneli (`/api/analytics`)
 - `GET /api/analytics/:childId` *(Parent Auth)* — Son 14 gün özet metrikleri, kategori bazlı başarı, günlük gelişim eğrisi (`developmentCurve`) ve ortalama WebRTC arama kurulum süresi (`avgCallSetupMs`).
 
+## 8. KVKK Veri Yönetimi ve Cihaz Güvenliği (`/api/privacy`)
+- `GET /api/privacy/summary` *(Parent Auth)* — 6698 sayılı KVKK şeffaflık özeti (medya kaydı kapalı, tutulan metadata sayıları).
+- `DELETE /api/privacy/children/:childId/history` *(Parent Auth)* — Body: `{ "pin": "1234" }` — Çocuğa ait oyun ve arama geçmişini kalıcı siler (Unutulma Hakkı).
+- `POST /api/privacy/children/:childId/revoke-device` *(Parent Auth)* — Kayıp/değişen çocuk tabletinin eşleşmesini anında iptal eder.
+
 ---
 
-## 8. WebSocket (Socket.IO) Sinyalizasyon Event'leri
+## 9. WebSocket (Socket.IO) Sinyalizasyon Event'leri
 
 Bağlantı: `io('http://localhost:4000', { auth: { token: '<jwt_or_device_token>' } })`
 

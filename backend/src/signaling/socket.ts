@@ -1,26 +1,22 @@
 import { Server as HttpServer } from 'http';
 import { Server, Socket } from 'socket.io';
-import jwt from 'jsonwebtoken';
-import { CallStatus } from '@prisma/client';
 import { env } from '../config/env';
-import { prisma } from '../config/prisma';
 import {
-  AuthUser,
-  ChildDeviceJwtPayload,
-  ParentJwtPayload,
-} from '../middleware/auth.middleware';
+  AuthenticatedSocket,
+  authenticateSocketMiddleware,
+  getUserRoom,
+} from './signaling.auth';
+import {
+  acceptCallSchema,
+  endCallSchema,
+  iceRelaySchema,
+  initiateCallSchema,
+  rejectCallSchema,
+  sdpRelaySchema,
+  signalingService,
+} from './signaling.service';
 
-interface AuthenticatedSocket extends Socket {
-  data: {
-    user: AuthUser;
-    isBusy?: boolean;
-  };
-}
-
-// Aktif kullanıcı socket eşleşmeleri (room bazlı yönetim)
-function getUserRoom(role: 'parent' | 'child', id: string): string {
-  return `${role}:${id}`;
-}
+type AckCallback = (resp: Record<string, unknown>) => void;
 
 export function attachSignalingServer(httpServer: HttpServer): Server {
   const io = new Server(httpServer, {
@@ -31,42 +27,8 @@ export function attachSignalingServer(httpServer: HttpServer): Server {
     },
   });
 
-  // Socket.IO JWT Doğrulama Middleware'i
-  io.use((socket, next) => {
-    const token =
-      (socket.handshake.auth?.token as string | undefined) ??
-      (socket.handshake.headers.authorization?.replace(/^Bearer\s+/i, '') as string | undefined);
+  io.use(authenticateSocketMiddleware);
 
-    if (!token) {
-      return next(new Error('Authentication token required'));
-    }
-
-    try {
-      const parentPayload = jwt.verify(token, env.jwtSecret) as ParentJwtPayload;
-      if (parentPayload.role === 'parent') {
-        socket.data.user = parentPayload;
-        socket.data.isBusy = false;
-        return next();
-      }
-    } catch {
-      // Child token dene
-    }
-
-    try {
-      const childPayload = jwt.verify(token, env.deviceJwtSecret) as ChildDeviceJwtPayload;
-      if (childPayload.role === 'child') {
-        socket.data.user = childPayload;
-        socket.data.isBusy = false;
-        return next();
-      }
-    } catch {
-      return next(new Error('Invalid or expired token'));
-    }
-
-    return next(new Error('Unauthorized'));
-  });
-
-  // Ebeveyn meşgul durumunu takip eden hafıza haritası
   const busyParents = new Set<string>();
 
   io.on('connection', (rawSocket: Socket) => {
@@ -77,190 +39,226 @@ export function attachSignalingServer(httpServer: HttpServer): Server {
 
     socket.join(myRoom);
 
-    // Ebeveyn kendi meşguliyet durumunu güncelleyebilir (Akıllı Bekleme Modu tetikleyicisi)
-    socket.on('parent:set-busy', (payload: { isBusy: boolean }) => {
-      if (user.role !== 'parent') return;
-      if (payload?.isBusy) {
+    socket.on('parent:set-busy', (payload: { isBusy?: boolean }, ack?: AckCallback) => {
+      if (user.role !== 'parent') {
+        ack?.({ error: 'Only parent accounts can toggle busy status' });
+        return;
+      }
+      const nextBusy = Boolean(payload?.isBusy);
+      if (nextBusy) {
         busyParents.add(user.parentId);
       } else {
         busyParents.delete(user.parentId);
       }
-      socket.data.isBusy = Boolean(payload?.isBusy);
+      socket.data.isBusy = nextBusy;
+      ack?.({ isBusy: nextBusy });
     });
 
-    // Çocuk tek tıkla onaylı ebeveyni arar
-    socket.on(
-      'call:initiate',
-      async (payload: { targetParentId: string }, ack?: (resp: Record<string, unknown>) => void) => {
-        if (user.role !== 'child') {
-          ack?.({ error: 'Only child devices can initiate one-tap calls' });
+    socket.on('call:initiate', async (rawPayload: unknown, ack?: AckCallback) => {
+      if (user.role !== 'child') {
+        ack?.({ error: 'Only child devices can initiate one-tap calls' });
+        return;
+      }
+      const parsed = initiateCallSchema.safeParse(rawPayload);
+      if (!parsed.success) {
+        ack?.({ error: 'Invalid targetParentId' });
+        return;
+      }
+
+      try {
+        const { targetParentId } = parsed.data;
+        const approved = await signalingService.isApprovedPair(user.childId, targetParentId);
+        if (!approved) {
+          ack?.({ error: 'Target contact is not approved' });
           return;
         }
 
-        try {
-          // KVKK & Güvenlik: Sadece ebeveyn tarafından onaylanmış kişi aranabilir
-          const approved = await prisma.approvedContact.findFirst({
-            where: {
-              childId: user.childId,
-              targetParentId: payload.targetParentId,
-              isActive: true,
-            },
+        const targetRoom = getUserRoom('parent', targetParentId);
+        const targetSockets = await io.in(targetRoom).fetchSockets();
+
+        if (targetSockets.length === 0 || busyParents.has(targetParentId)) {
+          const log = await signalingService.createBusyCallLog(user.childId, targetParentId);
+          socket.emit('call:busy', {
+            callId: log.id,
+            parentId: targetParentId,
+            smartWaitMode: true,
+            message: 'Ebeveyn şu an meşgul, Akıllı Bekleme Modu başlatılıyor.',
           });
-
-          if (!approved) {
-            ack?.({ error: 'Target contact is not approved' });
-            return;
-          }
-
-          const targetRoom = getUserRoom('parent', payload.targetParentId);
-          const targetSockets = await io.in(targetRoom).fetchSockets();
-
-          // Ebeveyn çevrimdışı veya meşgulse -> Akıllı Bekleme Modu
-          if (targetSockets.length === 0 || busyParents.has(payload.targetParentId)) {
-            const log = await prisma.callLog.create({
-              data: {
-                childId: user.childId,
-                parentId: payload.targetParentId,
-                status: CallStatus.BUSY,
-                endedAt: new Date(),
-              },
-            });
-
-            socket.emit('call:busy', {
-              callId: log.id,
-              parentId: payload.targetParentId,
-              smartWaitMode: true,
-              message: 'Ebeveyn şu an meşgul, Akıllı Bekleme Modu başlatılıyor.',
-            });
-            ack?.({ status: 'BUSY', callId: log.id, smartWaitMode: true });
-            return;
-          }
-
-          const callLog = await prisma.callLog.create({
-            data: {
-              childId: user.childId,
-              parentId: payload.targetParentId,
-              status: CallStatus.INITIATED,
-            },
-          });
-
-          io.to(targetRoom).emit('call:incoming', {
-            callId: callLog.id,
-            childId: user.childId,
-            startedAt: callLog.startedAt,
-          });
-
-          ack?.({ status: 'RINGING', callId: callLog.id });
-        } catch (err) {
-          console.error('[Signaling] call:initiate error:', err);
-          ack?.({ error: 'Failed to initiate call' });
+          ack?.({ status: 'BUSY', callId: log.id, smartWaitMode: true });
+          return;
         }
-      }
-    );
 
-    // Ebeveyn aramayı kabul eder
-    socket.on(
-      'call:accept',
-      async (payload: { callId: string; childId: string; setupDurationMs?: number }) => {
-        if (user.role !== 'parent') return;
-        try {
-          await prisma.callLog.update({
-            where: { id: payload.callId },
-            data: {
-              setupDurationMs: payload.setupDurationMs ?? undefined,
-            },
-          });
-        } catch {
-          // ignore if missing
-        }
-        io.to(getUserRoom('child', payload.childId)).emit('call:accepted', {
-          callId: payload.callId,
-          parentId: user.parentId,
+        const callLog = await signalingService.createInitiatedCallLog(user.childId, targetParentId);
+        io.to(targetRoom).emit('call:incoming', {
+          callId: callLog.id,
+          childId: user.childId,
+          startedAt: callLog.startedAt,
         });
+        ack?.({ status: 'RINGING', callId: callLog.id });
+      } catch (err) {
+        console.error('[Signaling] call:initiate error:', err);
+        ack?.({ error: 'Failed to initiate call' });
       }
-    );
+    });
 
-    // Ebeveyn aramayı reddeder veya meşgul bildirir -> Çocuk Akıllı Bekleme Modu'na geçer
-    socket.on(
-      'call:reject',
-      async (payload: { callId: string; childId: string; reason?: 'BUSY' | 'REJECTED' }) => {
-        if (user.role !== 'parent') return;
-        const status = payload.reason === 'BUSY' ? CallStatus.BUSY : CallStatus.REJECTED;
-        try {
-          await prisma.callLog.update({
-            where: { id: payload.callId },
-            data: { status, endedAt: new Date() },
-          });
-        } catch {
-          // ignore
-        }
-        io.to(getUserRoom('child', payload.childId)).emit('call:busy', {
-          callId: payload.callId,
-          parentId: user.parentId,
-          smartWaitMode: true,
-        });
+    socket.on('call:accept', async (rawPayload: unknown, ack?: AckCallback) => {
+      if (user.role !== 'parent') {
+        ack?.({ error: 'Only parent accounts can accept calls' });
+        return;
       }
-    );
-
-    // Görüşme sonlandırma
-    socket.on(
-      'call:end',
-      async (payload: { callId?: string; targetRole: 'parent' | 'child'; targetId: string }) => {
-        if (payload.callId) {
-          try {
-            await prisma.callLog.update({
-              where: { id: payload.callId },
-              data: { status: CallStatus.COMPLETED, endedAt: new Date() },
-            });
-          } catch {
-            // ignore
-          }
-        }
-        io.to(getUserRoom(payload.targetRole, payload.targetId)).emit('call:ended', {
-          callId: payload.callId,
-        });
+      const parsed = acceptCallSchema.safeParse(rawPayload);
+      if (!parsed.success) {
+        ack?.({ error: 'Invalid accept payload' });
+        return;
       }
-    );
+      const updated = await signalingService.acceptCall(
+        user.parentId,
+        parsed.data.callId,
+        parsed.data.childId,
+        parsed.data.setupDurationMs
+      );
+      if (!updated) {
+        ack?.({ error: 'Call not found or unauthorized' });
+        return;
+      }
+      io.to(getUserRoom('child', parsed.data.childId)).emit('call:accepted', {
+        callId: parsed.data.callId,
+        parentId: user.parentId,
+      });
+      ack?.({ status: 'ACCEPTED', callId: updated.id });
+    });
 
-    // WebRTC P2P Sinyalizasyon Paketleri (Ses/Görüntü sunucudan geçmez, yalnızca SDP/ICE değişimi yapılır)
-    socket.on(
-      'webrtc:offer',
-      (payload: { targetRole: 'parent' | 'child'; targetId: string; sdp: unknown; callId?: string }) => {
-        io.to(getUserRoom(payload.targetRole, payload.targetId)).emit('webrtc:offer', {
+    socket.on('call:reject', async (rawPayload: unknown, ack?: AckCallback) => {
+      if (user.role !== 'parent') {
+        ack?.({ error: 'Only parent accounts can reject calls' });
+        return;
+      }
+      const parsed = rejectCallSchema.safeParse(rawPayload);
+      if (!parsed.success) {
+        ack?.({ error: 'Invalid reject payload' });
+        return;
+      }
+      const updated = await signalingService.rejectCall(
+        user.parentId,
+        parsed.data.callId,
+        parsed.data.childId,
+        parsed.data.reason
+      );
+      if (!updated) {
+        ack?.({ error: 'Call not found or unauthorized' });
+        return;
+      }
+      io.to(getUserRoom('child', parsed.data.childId)).emit('call:busy', {
+        callId: parsed.data.callId,
+        parentId: user.parentId,
+        smartWaitMode: true,
+      });
+      ack?.({ status: updated.status, callId: updated.id });
+    });
+
+    socket.on('call:end', async (rawPayload: unknown, ack?: AckCallback) => {
+      const parsed = endCallSchema.safeParse(rawPayload);
+      if (!parsed.success) {
+        ack?.({ error: 'Invalid call:end payload' });
+        return;
+      }
+      const ok = await signalingService.endCall(
+        user,
+        parsed.data.targetRole,
+        parsed.data.targetId,
+        parsed.data.callId
+      );
+      if (!ok) {
+        ack?.({ error: 'Unauthorized call termination attempt' });
+        return;
+      }
+      io.to(getUserRoom(parsed.data.targetRole, parsed.data.targetId)).emit('call:ended', {
+        callId: parsed.data.callId,
+      });
+      ack?.({ status: 'ENDED' });
+    });
+
+    socket.on('webrtc:offer', async (rawPayload: unknown, ack?: AckCallback) => {
+      const parsed = sdpRelaySchema.safeParse(rawPayload);
+      if (!parsed.success) {
+        ack?.({ error: 'Invalid offer payload' });
+        return;
+      }
+      const allowed = await signalingService.canExchangeSignaling(
+        user,
+        parsed.data.targetRole,
+        parsed.data.targetId
+      );
+      if (!allowed) {
+        ack?.({ error: 'Forbidden signaling target' });
+        return;
+      }
+      io.to(getUserRoom(parsed.data.targetRole, parsed.data.targetId)).emit('webrtc:offer', {
+        fromRole: user.role,
+        fromId: myId,
+        sdp: parsed.data.sdp,
+        callId: parsed.data.callId,
+      });
+      ack?.({ delivered: true });
+    });
+
+    socket.on('webrtc:answer', async (rawPayload: unknown, ack?: AckCallback) => {
+      const parsed = sdpRelaySchema.safeParse(rawPayload);
+      if (!parsed.success) {
+        ack?.({ error: 'Invalid answer payload' });
+        return;
+      }
+      const allowed = await signalingService.canExchangeSignaling(
+        user,
+        parsed.data.targetRole,
+        parsed.data.targetId
+      );
+      if (!allowed) {
+        ack?.({ error: 'Forbidden signaling target' });
+        return;
+      }
+      io.to(getUserRoom(parsed.data.targetRole, parsed.data.targetId)).emit('webrtc:answer', {
+        fromRole: user.role,
+        fromId: myId,
+        sdp: parsed.data.sdp,
+        callId: parsed.data.callId,
+      });
+      ack?.({ delivered: true });
+    });
+
+    socket.on('webrtc:ice-candidate', async (rawPayload: unknown, ack?: AckCallback) => {
+      const parsed = iceRelaySchema.safeParse(rawPayload);
+      if (!parsed.success) {
+        ack?.({ error: 'Invalid ICE candidate payload' });
+        return;
+      }
+      const allowed = await signalingService.canExchangeSignaling(
+        user,
+        parsed.data.targetRole,
+        parsed.data.targetId
+      );
+      if (!allowed) {
+        ack?.({ error: 'Forbidden signaling target' });
+        return;
+      }
+      io.to(getUserRoom(parsed.data.targetRole, parsed.data.targetId)).emit(
+        'webrtc:ice-candidate',
+        {
           fromRole: user.role,
           fromId: myId,
-          sdp: payload.sdp,
-          callId: payload.callId,
-        });
-      }
-    );
+          candidate: parsed.data.candidate,
+        }
+      );
+      ack?.({ delivered: true });
+    });
 
-    socket.on(
-      'webrtc:answer',
-      (payload: { targetRole: 'parent' | 'child'; targetId: string; sdp: unknown; callId?: string }) => {
-        io.to(getUserRoom(payload.targetRole, payload.targetId)).emit('webrtc:answer', {
-          fromRole: user.role,
-          fromId: myId,
-          sdp: payload.sdp,
-          callId: payload.callId,
-        });
-      }
-    );
-
-    socket.on(
-      'webrtc:ice-candidate',
-      (payload: { targetRole: 'parent' | 'child'; targetId: string; candidate: unknown }) => {
-        io.to(getUserRoom(payload.targetRole, payload.targetId)).emit('webrtc:ice-candidate', {
-          fromRole: user.role,
-          fromId: myId,
-          candidate: payload.candidate,
-        });
-      }
-    );
-
-    socket.on('disconnect', () => {
-      if (user.role === 'parent') {
-        busyParents.delete(user.parentId);
+    socket.on('disconnect', async () => {
+      const remaining = await io.in(myRoom).fetchSockets();
+      if (remaining.length === 0) {
+        if (user.role === 'parent') {
+          busyParents.delete(user.parentId);
+        }
+        await signalingService.markPendingCallsMissedOnDisconnect(user);
       }
     });
   });

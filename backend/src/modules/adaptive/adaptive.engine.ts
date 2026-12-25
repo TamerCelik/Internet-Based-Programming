@@ -56,11 +56,11 @@ export function computeNextDifficulty(input: AdaptiveInput): AdaptiveOutput {
     };
   }
 
-  // Doğru cevap verildi; tepki süresi kontrolü
+  // Doğru cevap verildi; tepki süresi kontrolü (mevcut ardışık seri artırılmadan korunur)
   if (input.reactionTimeMs > targetMs) {
     return {
       nextLevel: clampedLevel,
-      nextConsecutiveCorrect: 1,
+      nextConsecutiveCorrect: Math.max(0, Math.min(input.consecutiveCorrect, 1)),
       adjustment: 'STAY',
       reason: 'Correct answer but slower than target reaction time; maintaining level',
     };

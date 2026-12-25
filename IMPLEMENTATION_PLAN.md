@@ -221,8 +221,9 @@ Frontend ve Backend'in birbirini beklemeden paralel ilerleyebilmesi için temel 
 | `GET` | `/api/analytics/:childId` | Ebeveyn paneli gelişim eğrisi ve tepki süresi özetleri |
 
 ### WebSocket (Socket.IO) Sinyalizasyon Event'leri
-- `user:register` — Cihazın kimlik/token ile sinyalizasyon odasına katılması
-- `call:initiate` — Çocuğun tek tıkla ebeveyni araması
+- **Otomatik Kimlik Doğrulama ve Oda Katılımı (`handshake auth.token`):** İstemci `io(url, { auth: { token } })` ile bağlandığında `authenticateSocketMiddleware` ebeveyn JWT'sini veya çocuk aktif `deviceTokenHash` özetini doğrular ve soketi otomatik olarak `parent:<id>` / `child:<id>` odasına dahil eder *(ayrı bir `user:register` event'i gerekmez; bkz. `docs/API_CONTRACT.md`)*.
+- `parent:set-busy` — Ebeveyn meşguliyet durumunu açar/kapatır
+- `call:initiate` — Çocuğun tek tıkla onaylı ebeveyni araması
 - `call:busy` — Ebeveyn meşgulse çocuk tarafında **Akıllı Bekleme Modu** tetiklenmesi
 - `call:accept` / `call:reject` / `call:end` — Arama yaşam döngüsü
 - `webrtc:offer` / `webrtc:answer` / `webrtc:ice-candidate` — P2P bağlantı kurulumu
