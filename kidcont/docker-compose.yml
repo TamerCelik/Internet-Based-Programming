@@ -1,0 +1,32 @@
+services:
+  db:
+    image: postgres:16
+    environment:
+      POSTGRES_USER: kidcont
+      POSTGRES_PASSWORD: ${DB_PASSWORD:?}
+      POSTGRES_DB: kidcont
+    volumes: [dbdata:/var/lib/postgresql/data]
+  api:
+    image: node:22-alpine
+    working_dir: /app
+    volumes: [./server:/app]
+    command: sh -c "npm ci --omit=dev && npm start"
+    environment:
+      DATABASE_URL: postgres://kidcont:${DB_PASSWORD}@db:5432/kidcont
+      JWT_SECRET: ${JWT_SECRET:?}
+      TURN_SECRET: ${TURN_SECRET:?}
+      TURN_HOST: ${TURN_HOST:?}
+    ports: ["3000:3000"]
+    depends_on: [db]
+    restart: unless-stopped
+  turn:
+    image: coturn/coturn
+    network_mode: host
+    command: >
+      -n --use-auth-secret --static-auth-secret=${TURN_SECRET} --realm=kidcont
+      --no-cli --no-multicast-peers
+      --denied-peer-ip=10.0.0.0-10.255.255.255
+      --denied-peer-ip=172.16.0.0-172.31.255.255
+    restart: unless-stopped
+volumes:
+  dbdata:
