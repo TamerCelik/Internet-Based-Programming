@@ -1,0 +1,11 @@
+<LinearLayout xmlns:android="http://schemas.android.com/apk/res/android"
+  android:layout_width="match_parent"
+  android:layout_height="match_parent"
+  android:orientation="horizontal"
+  android:background="#FFFFFF"
+  android:padding="8dp">
+  <TextView android:id="@+id/slot0" android:layout_width="0dp" android:layout_height="match_parent" android:layout_weight="1" android:gravity="center" android:textSize="22sp" android:textColor="#0F172A" android:textStyle="bold" />
+  <TextView android:id="@+id/slot1" android:layout_width="0dp" android:layout_height="match_parent" android:layout_weight="1" android:gravity="center" android:textSize="22sp" android:textColor="#0F172A" android:textStyle="bold" />
+  <TextView android:id="@+id/slot2" android:layout_width="0dp" android:layout_height="match_parent" android:layout_weight="1" android:gravity="center" android:textSize="22sp" android:textColor="#0F172A" android:textStyle="bold" />
+  <TextView android:id="@+id/slot3" android:layout_width="0dp" android:layout_height="match_parent" android:layout_weight="1" android:gravity="center" android:textSize="22sp" android:textColor="#0F172A" android:textStyle="bold" />
+</LinearLayout>
