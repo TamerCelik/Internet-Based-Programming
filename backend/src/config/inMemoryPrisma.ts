@@ -170,14 +170,16 @@ export function createInMemoryPrismaClient(): PrismaClient {
         }
         return { count };
       },
-      async findMany({ where, orderBy }: AnyObj = {}) {
+      async findMany({ where, orderBy, take }: AnyObj = {}) {
         const list = Array.from(memoryStore.callLogs.values()).filter((c) =>
           matchesWhere(c, where)
         );
         if (orderBy?.startedAt === 'desc') {
           list.sort((a, b) => b.startedAt.getTime() - a.startedAt.getTime());
+        } else if (orderBy?.startedAt === 'asc') {
+          list.sort((a, b) => a.startedAt.getTime() - b.startedAt.getTime());
         }
-        return list;
+        return typeof take === 'number' ? list.slice(0, take) : list;
       },
     },
 

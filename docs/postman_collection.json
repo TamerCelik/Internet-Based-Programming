@@ -11,7 +11,8 @@
     { "key": "deviceToken", "value": "" },
     { "key": "childId", "value": "" },
     { "key": "pairingCode", "value": "" },
-    { "key": "contactId", "value": "" }
+    { "key": "contactId", "value": "" },
+    { "key": "callId", "value": "" }
   ],
   "item": [
     {
@@ -225,6 +226,27 @@
         {
           "name": "GET Parent 14-Day Analytics Dashboard",
           "request": { "method": "GET", "header": [{ "key": "Authorization", "value": "Bearer {{parentToken}}" }], "url": "{{baseUrl}}/api/analytics/{{childId}}" }
+        },
+        {
+          "name": "GET Analytics Recommendations",
+          "request": { "method": "GET", "header": [{ "key": "Authorization", "value": "Bearer {{parentToken}}" }], "url": "{{baseUrl}}/api/analytics/{{childId}}/recommendations" }
+        },
+        {
+          "name": "GET Anonymized KVKK Pilot Export",
+          "request": { "method": "GET", "header": [{ "key": "Authorization", "value": "Bearer {{parentToken}}" }], "url": "{{baseUrl}}/api/analytics/{{childId}}/export" }
+        },
+        {
+          "name": "GET Child Call Logs & SLA Metrics",
+          "request": { "method": "GET", "header": [{ "key": "Authorization", "value": "Bearer {{parentToken}}" }], "url": "{{baseUrl}}/api/calls/{{childId}}?limit=25" }
+        },
+        {
+          "name": "PATCH Record Call Setup Metric",
+          "request": {
+            "method": "PATCH",
+            "header": [{ "key": "Authorization", "value": "Bearer {{parentToken}}" }, { "key": "Content-Type", "value": "application/json" }],
+            "body": { "mode": "raw", "raw": "{\n  \"setupDurationMs\": 1240\n}" },
+            "url": "{{baseUrl}}/api/calls/{{callId}}/setup-metrics"
+          }
         }
       ]
     },

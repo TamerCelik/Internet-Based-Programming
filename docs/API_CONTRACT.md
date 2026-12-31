@@ -57,15 +57,21 @@
 
 ## 7. Ebeveyn Analitik Paneli (`/api/analytics`)
 - `GET /api/analytics/:childId` *(Parent Auth)* — Son 14 gün özet metrikleri, kategori bazlı başarı, günlük gelişim eğrisi (`developmentCurve`) ve ortalama WebRTC arama kurulum süresi (`avgCallSetupMs`).
+- `GET /api/analytics/:childId/recommendations` *(Parent Auth)* — Güçlü/geliştirilebilir kategori tespiti, tepki süresi iyileşme yüzdesi ve pedagojik öneri.
+- `GET /api/analytics/:childId/export` *(Parent Auth)* — KVKK anonimleştirilmiş pilot araştırma veri dışa aktarımı (PII ve medya kaydı içermez).
 
-## 8. KVKK Veri Yönetimi ve Cihaz Güvenliği (`/api/privacy`)
+## 8. Arama Geçmişi ve WebRTC SLA Metrikleri (`/api/calls`)
+- `GET /api/calls/:childId?limit=25` *(Parent Auth)* — Çocuğun arama metadata kayıtları, Akıllı Bekleme tetiklenme sayısı ve `< 2000 ms` kurulum SLA başarı yüzdesi.
+- `PATCH /api/calls/:callId/setup-metrics` *(Child veya Parent Auth — IDOR korumalı)* — Body: `{ "setupDurationMs": 1240 }` — Gerçek WebRTC bağlantı kurulum süresini kaydeder.
+
+## 9. KVKK Veri Yönetimi ve Cihaz Güvenliği (`/api/privacy`)
 - `GET /api/privacy/summary` *(Parent Auth)* — 6698 sayılı KVKK şeffaflık özeti (medya kaydı kapalı, tutulan metadata sayıları).
 - `DELETE /api/privacy/children/:childId/history` *(Parent Auth)* — Body: `{ "pin": "1234" }` — Çocuğa ait oyun ve arama geçmişini kalıcı siler (Unutulma Hakkı).
 - `POST /api/privacy/children/:childId/revoke-device` *(Parent Auth)* — Kayıp/değişen çocuk tabletinin eşleşmesini anında iptal eder.
 
 ---
 
-## 9. WebSocket (Socket.IO) Sinyalizasyon Event'leri
+## 10. WebSocket (Socket.IO) Sinyalizasyon Event'leri
 
 Bağlantı: `io('http://localhost:4000', { auth: { token: '<jwt_or_device_token>' } })`
 

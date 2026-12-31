@@ -10,14 +10,14 @@
 | Başarı Ölçütü | Hedef Eşik | Otomatik Test Karşılığı | Ölçülen Sonuç / Durum |
 | :--- | :--- | :--- | :--- |
 | **WebRTC Arama Kurulum Süresi** | `< 2000 ms` (`< 2 sn`) | `tests/performance/webrtc-setup.perf.test.ts` | **`runs=10`, `min=2 ms`, `avg=3 ms`, `p95=13 ms`, `max=13 ms`** (PASS) |
-| **Kritik Güvenlik / Çalışma Zamanı Hatası** | `0 Kritik Hata` | `tests/backend/*` + `tests/security/*` + `tests/e2e/*` | **`0` Kritik Hata — `33/33` Vitest + `3/3` Playwright E2E** (PASS) |
+| **Kritik Güvenlik / Çalışma Zamanı Hatası** | `0 Kritik Hata` | `tests/backend/*` + `tests/security/*` + `tests/e2e/*` | **`0` Kritik Hata — `37/37` Vitest + `3/3` Playwright E2E** (PASS) |
 | **KVKK Veri Minimizasyonu & Unutulma Hakkı** | Medya kaydı yok, PIN ile geçmiş silme, cihaz iptali | `tests/security/signaling-acl-and-kvkk.test.ts`, `tests/security/privacy-kvkk-endpoints.test.ts` | **PASS** (Şema + API yanıt + IDOR + Unutulma Hakkı doğrulandı) |
 | **Modülerlik & Kod Kalitesi** | SOLID + Dosya başına `<= 300` satır | `scripts/check-line-limit.mjs` (CI Kalite Kapısı) | **PASS** (Tüm kaynak/test dosyaları `<= 283` satır) |
 | **Kullanılabilirlik (SUS) & CCI** | `SUS >= 75` ve dokunma hedefi `>= 64px` | `tests/e2e/cci-and-webrtc-call.spec.ts`, `tests/e2e/kidcont-story-and-positive-transition.spec.ts` + SUS Formu | **PASS** (`>= 64px` doğrulandı; SUS anketi hazır) |
 
 ---
 
-## 2. Güncel Otomatik Test Envanteri (9 Vitest + 3 Playwright Spec)
+## 2. Güncel Otomatik Test Envanteri (10 Vitest + 3 Playwright Spec)
 
 | Katman | Test Dosyası | Kapsam |
 | :--- | :--- | :--- |
@@ -25,6 +25,7 @@
 | **Birim & API** | `tests/backend/task-generator.test.ts` | 4 kategori (`ATTENTION`, `MEMORY`, `LOGIC`, `LANGUAGE`), 1–5 seviye görev üretimi ve `/api/adaptive/smart-wait-task` |
 | **REST API** | `tests/backend/auth-and-pairing.api.test.ts` | KVKK açık rıza, kayıt/giriş/PIN, çocuk profili, 6 haneli tek kullanımlık eşleştirme ve eski kod iptali |
 | **REST API** | `tests/backend/contacts-screentime-analytics.api.test.ts` | Onaylı kişi yönetimi, pozitif ekran geçişi (`+5 dk`, maks. `+15 dk/gün`) ve 14 günlük analitik eğrisi |
+| **REST API / KVKK** | `tests/backend/analytics-insights-and-calls.api.test.ts` | Pedagojik öneriler, anonimleştirilmiş KVKK pilot dışa aktarımı, arama SLA metrikleri (`< 2000 ms`) ve IDOR/Zod kontrolleri |
 | **Sözleşme** | `tests/backend/api-contract-validation.test.ts` | Negatif Zod `400` yanıtları, `404` JSON, RBAC engeli ve `Helmet` güvenlik başlıkları |
 | **Güvenlik** | `tests/security/idor-and-revocation.test.ts` | Çapraz ebeveyn/çocuk IDOR engeli, yeniden eşleştirmede `deviceTokenHash` iptali, kod süre sonu (`410`) ve `429` rate-limit |
 | **Güvenlik / KVKK** | `tests/security/signaling-acl-and-kvkk.test.ts` | Socket.IO WebRTC sinyalizasyon ACL, `CallLog` sahiplik koruması ve Prisma şema yasaklı sütun denetimi |

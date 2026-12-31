@@ -11,6 +11,7 @@ import { contactsRouter } from './modules/contacts/contacts.routes';
 import { adaptiveRouter } from './modules/adaptive/adaptive.routes';
 import { screenTimeRouter } from './modules/screentime/screentime.routes';
 import { analyticsRouter } from './modules/analytics/analytics.routes';
+import { callsRouter } from './modules/calls/calls.routes';
 import { privacyRouter } from './modules/privacy/privacy.routes';
 
 export function createApp() {
@@ -52,6 +53,7 @@ export function createApp() {
   app.use('/api/adaptive', adaptiveRouter);
   app.use('/api/screentime', screenTimeRouter);
   app.use('/api/analytics', analyticsRouter);
+  app.use('/api/calls', callsRouter);
   app.use('/api/privacy', privacyRouter);
 
   app.use((_req, res) => {
