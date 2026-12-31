@@ -1,0 +1,44 @@
+{
+  "expo": {
+    "name": "KidCont",
+    "slug": "kidcont",
+    "version": "1.0.0",
+    "orientation": "default",
+    "icon": "./assets/icon.png",
+    "userInterfaceStyle": "automatic",
+    "ios": {
+      "supportsTablet": true,
+      "bundleIdentifier": "com.kidcont.app"
+    },
+    "android": {
+      "adaptiveIcon": {
+        "backgroundColor": "#E6F4FE",
+        "foregroundImage": "./assets/android-icon-foreground.png",
+        "backgroundImage": "./assets/android-icon-background.png",
+        "monochromeImage": "./assets/android-icon-monochrome.png"
+      },
+      "predictiveBackGestureEnabled": false,
+      "package": "com.kidcont.app"
+    },
+    "web": {
+      "favicon": "./assets/favicon.png"
+    },
+    "scheme": "kidcont",
+    "plugins": [
+      "@config-plugins/react-native-webrtc",
+      [
+        "expo-camera",
+        {
+          "cameraPermission": "QR eşleştirme ve görüntülü arama için kamera gerekir."
+        }
+      ],
+      [
+        "expo-audio",
+        {
+          "microphonePermission": "Sesli not ve görüntülü arama için mikrofon gerekir."
+        }
+      ],
+      "expo-secure-store"
+    ]
+  }
+}
