@@ -10,14 +10,14 @@
 | Başarı Ölçütü | Hedef Eşik | Otomatik Test Karşılığı | Ölçülen Sonuç / Durum |
 | :--- | :--- | :--- | :--- |
 | **WebRTC Arama Kurulum Süresi** | `< 2000 ms` (`< 2 sn`) | `tests/performance/webrtc-setup.perf.test.ts` | **`runs=10`, `min=2 ms`, `avg=3 ms`, `p95=13 ms`, `max=13 ms`** (PASS) |
-| **Kritik Güvenlik / Çalışma Zamanı Hatası** | `0 Kritik Hata` | `tests/backend/*` + `tests/security/*` + `tests/e2e/*` | **`0` Kritik Hata — `37/37` Vitest + `3/3` Playwright E2E** (PASS) |
+| **Kritik Güvenlik / Çalışma Zamanı Hatası** | `0 Kritik Hata` | `tests/backend/*` + `tests/security/*` + `tests/e2e/*` | **`0` Kritik Hata — `37/37` Vitest + `5/5` Playwright E2E** (PASS) |
 | **KVKK Veri Minimizasyonu & Unutulma Hakkı** | Medya kaydı yok, PIN ile geçmiş silme, cihaz iptali | `tests/security/signaling-acl-and-kvkk.test.ts`, `tests/security/privacy-kvkk-endpoints.test.ts` | **PASS** (Şema + API yanıt + IDOR + Unutulma Hakkı doğrulandı) |
 | **Modülerlik & Kod Kalitesi** | SOLID + Dosya başına `<= 300` satır | `scripts/check-line-limit.mjs` (CI Kalite Kapısı) | **PASS** (Tüm kaynak/test dosyaları `<= 283` satır) |
-| **Kullanılabilirlik (SUS) & CCI** | `SUS >= 75` ve dokunma hedefi `>= 64px` | `tests/e2e/cci-and-webrtc-call.spec.ts`, `tests/e2e/kidcont-story-and-positive-transition.spec.ts` + SUS Formu | **PASS** (`>= 64px` doğrulandı; SUS anketi hazır) |
+| **Kullanılabilirlik (SUS), CCI & PWA** | `SUS >= 75`, dokunma hedefi `>= 64px`, `0px` taşma, PWA hazır | `tests/e2e/cci-and-webrtc-call.spec.ts`, `tests/e2e/kidcont-story-and-positive-transition.spec.ts`, `tests/e2e/responsive-and-pwa-audit.spec.ts` + SUS Formu | **PASS** (`390×844`, `768×1024`, `1024×768` cihazlarda `0px` taşma, `>= 64px` CCI, `/manifest.json` & `/sw.js` doğrulandı; SUS anketi hazır) |
 
 ---
 
-## 2. Güncel Otomatik Test Envanteri (10 Vitest + 3 Playwright Spec)
+## 2. Güncel Otomatik Test Envanteri (10 Vitest + 4 Playwright Spec)
 
 | Katman | Test Dosyası | Kapsam |
 | :--- | :--- | :--- |
@@ -34,6 +34,7 @@
 | **Playwright E2E** | `tests/e2e/full-parent-child-flow.spec.ts` | Ebeveyn kayıt → eşleştirme → 2-yukarı 1-aşağı seviye atlama → 4 haneli PIN çıkışı → Analitik paneli |
 | **Playwright E2E** | `tests/e2e/cci-and-webrtc-call.spec.ts` | Çift tarayıcı (Ebeveyn + Çocuk Tableti), `>= 64px` CCI dokunma hedefleri, Akıllı Bekleme & canlı P2P Ortak Çizim |
 | **Playwright E2E** | `tests/e2e/kidcont-story-and-positive-transition.spec.ts` | Pozitif Ekran Geçişi (`+5 dk`), tema geçişi, seviye atlama konfeti ve P2P Ortak Hikâye Kitabı |
+| **Playwright E2E** | `tests/e2e/responsive-and-pwa-audit.spec.ts` | Çoklu cihaz (`390×844`, `768×1024`, `1024×768`) yatay taşma (`0px`), `>= 64px` CCI dokunma hedefleri ve PWA (`manifest.json` + `/sw.js`) kurulum hazırlığı |
 
 ---
 
