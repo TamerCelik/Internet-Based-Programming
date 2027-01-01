@@ -2,83 +2,36 @@ import express from 'express';
 import http from 'node:http';
 import crypto from 'node:crypto';
 import bcrypt from 'bcryptjs';
-import jwt from 'jsonwebtoken';
-import { WebSocketServer } from 'ws';
+import cors from 'cors';
+import helmet from 'helmet';
 import { DOMAINS, startLevel, step, makeQuestion } from './engine.js';
+import {
+  createAuthHelpers,
+  createRateLimiter,
+  emailText,
+  fail,
+  idParam,
+  intIn,
+  pinText,
+  text,
+  today,
+  wrap,
+} from './httpHelpers.js';
+import { attachWsSignaling } from './ws.js';
 
-const today = () => new Intl.DateTimeFormat('en-CA', { timeZone: 'Europe/Istanbul' }).format(new Date());
-const fail = (status, message) => Object.assign(new Error(message), { status });
-const wrap = (fn) => (req, res, next) => fn(req, res).then((out) => res.json(out ?? { ok: true })).catch(next);
-const intIn = (v, min, max) => {
-  if (!Number.isInteger(v) || v < min || v > max) throw fail(400, `Değer ${min}-${max} arasında olmalı`);
-  return v;
-};
-const text = (v, max = 80) => {
-  if (typeof v !== 'string' || !v.trim() || v.length > max) throw fail(400, 'Geçersiz metin');
-  return v.trim();
-};
-const pinText = (v) => {
-  if (!/^\d{4}$/.test(v ?? '')) throw fail(400, 'PIN 4 haneli olmalı');
-  return v;
-};
-const idParam = (v) => {
-  const id = Number(v);
-  if (!Number.isInteger(id) || id <= 0) throw fail(400, 'Geçersiz kimlik');
-  return id;
-};
-const emailText = (v) => {
-  const e = text(v, 200).toLowerCase();
-  if (!/^[^\s@]+@[^\s@]+\.[^\s@]+$/.test(e)) throw fail(400, 'Geçersiz e-posta adresi');
-  return e;
-};
-
-export function createApp({ db, jwtSecret, turnSecret, turnHost }) {
+export function createApp({ db, jwtSecret, turnSecret, turnHost, corsOrigin }) {
   const app = express();
-  app.set('trust proxy', 'loopback, uniquelocal'); // HTTPS ters vekil arkasında doğru istemci IP'si
+  app.set('trust proxy', 'loopback, uniquelocal');
+  app.use(helmet());
+  app.use(cors({ origin: corsOrigin ?? process.env.CORS_ORIGIN ?? false, credentials: true }));
   app.use(express.json({ limit: '100kb' }));
+
   const largeJson = express.json({ limit: '3mb' });
   const one = async (sql, args) => (await db.query(sql, args)).rows[0];
-  const sockets = new Map(); // "family:kind:id" -> ws
+  const sockets = new Map();
   const key = (u) => `${u.fam}:${u.kind}:${u.cid ?? 0}`;
-  const sign = (payload) => jwt.sign(payload, jwtSecret, { expiresIn: '90d' });
-
-  // Basit hız sınırı (PIN, şifre ve kod denemelerine karşı)
-  const hits = new Map();
-  const limit = (name, max) => (req, _res, next) => {
-    const k = `${name}:${req.ip}`;
-    const now = Date.now();
-    if (hits.size > 1000) {
-      for (const [hk, times] of hits) {
-        const alive = times.filter((t) => now - t < 60_000);
-        if (alive.length) hits.set(hk, alive);
-        else hits.delete(hk);
-      }
-    }
-    const recent = (hits.get(k) ?? []).filter((t) => now - t < 60_000);
-    if (recent.length >= max) return next(fail(429, 'Çok fazla deneme, bir dakika bekleyin'));
-    hits.set(k, [...recent, now]);
-    next();
-  };
-
-  async function verify(token) {
-    let u;
-    try { u = jwt.verify(token, jwtSecret); } catch { throw fail(401, 'Oturum geçersiz'); }
-    if (u.kind === 'child') {
-      const c = await one('SELECT device_epoch FROM children WHERE parent_id=$1', [u.fam]);
-      if (!c || c.device_epoch !== u.epoch) throw fail(401, 'Cihaz eşleşmesi kaldırıldı');
-    } else if (u.kind === 'contact') {
-      if (!(await one('SELECT 1 FROM contacts WHERE id=$1 AND parent_id=$2', [u.cid, u.fam]))) throw fail(401, 'Kişi silinmiş');
-    } else if (!(await one('SELECT 1 FROM parents WHERE id=$1', [u.fam]))) throw fail(401, 'Hesap yok');
-    return u;
-  }
-  const auth = (...kinds) => (req, _res, next) =>
-    verify((req.headers.authorization ?? '').replace('Bearer ', ''))
-      .then((u) => {
-        if (!kinds.includes(u.kind)) throw fail(403, 'Yetkiniz yok');
-        req.user = u;
-        next();
-      })
-      .catch(next);
+  const limit = createRateLimiter();
+  const { sign, verify, auth } = createAuthHelpers({ one, jwtSecret });
 
   const notify = (fam) => {
     for (const [k, ws] of sockets) {
@@ -88,7 +41,6 @@ export function createApp({ db, jwtSecret, turnSecret, turnHost }) {
 
   async function childRow(fam) {
     const day = today();
-    // Gün değiştiyse süre yenilenir
     await db.query(
       `UPDATE children c SET remaining_sec = p.daily_limit*60, usage_day=$2 FROM parents p
        WHERE c.parent_id=$1 AND p.id=$1 AND c.usage_day <> $2`, [fam, day]);
@@ -105,15 +57,9 @@ export function createApp({ db, jwtSecret, turnSecret, turnHost }) {
        FROM (SELECT *, row_number() OVER (PARTITION BY domain ORDER BY id DESC) rn FROM attempts WHERE parent_id=$1) a
        WHERE rn<=20 GROUP BY domain`, [u.fam])).rows;
     return {
-      parentName: p.name,
-      childName: c.name,
-      childAge: c.age,
-      dailyLimit: p.daily_limit,
-      bonusMinutes: p.bonus_minutes,
-      remoteLock: p.remote_lock,
-      remainingSec: c.remaining_sec,
-      streak: c.streak,
-      studyGroup: c.study_group,
+      parentName: p.name, childName: c.name, childAge: c.age,
+      dailyLimit: p.daily_limit, bonusMinutes: p.bonus_minutes, remoteLock: p.remote_lock,
+      remainingSec: c.remaining_sec, streak: c.streak, studyGroup: c.study_group,
       contacts,
       levels: Object.fromEntries(levels.map((l) => [l.domain, l.level])),
       stats: Object.fromEntries(stats.map((s) => [s.domain, s])),
@@ -151,7 +97,6 @@ export function createApp({ db, jwtSecret, turnSecret, turnHost }) {
     return { token: sign({ kind: 'parent', fam: p.id }) };
   }));
 
-  // KVKK: hesabı ve tüm verileri sil
   app.delete('/me', auth('parent'), wrap(async ({ user }) => {
     await db.query('DELETE FROM parents WHERE id=$1', [user.fam]);
   }));
@@ -200,7 +145,7 @@ export function createApp({ db, jwtSecret, turnSecret, turnHost }) {
     notify(user.fam);
   }));
 
-  // ---- QR eşleştirme: tek kullanımlık, 10 dakikalık kod ----
+  // ---- QR eşleştirme ----
   app.post('/pairing', auth('parent'), wrap(async ({ user, body }) => {
     const contactId = body.contactId === undefined || body.contactId === null ? null : idParam(body.contactId);
     if (contactId) {
@@ -224,16 +169,14 @@ export function createApp({ db, jwtSecret, turnSecret, turnHost }) {
     sockets.get(key({ fam: user.fam, kind: 'child' }))?.close();
   }));
 
-  // ---- Kiosk ----
+  // ---- Kiosk & Ekran Süresi ----
   app.post('/kiosk/exit', auth('child'), limit('pin', 5), wrap(async ({ user, body }) => {
     const p = await one('SELECT pin_hash,remote_lock FROM parents WHERE id=$1', [user.fam]);
     if (p.remote_lock && !(await bcrypt.compare(String(body.pin ?? ''), p.pin_hash))) throw fail(403, 'Hatalı Ebeveyn PIN Şifresi!');
   }));
 
-  // Ekran süresi sunucuda tutulur; cihaz saatini değiştirmek işe yaramaz
   app.post('/screentime/beat', auth('child'), wrap(async ({ user, body }) => {
     await childRow(user.fam);
-    // Aile görüşmesi süreden düşülmez
     if (body?.paused === true) {
       return one('UPDATE children SET last_beat=NULL WHERE parent_id=$1 RETURNING remaining_sec AS "remainingSec"', [user.fam]);
     }
@@ -244,7 +187,7 @@ export function createApp({ db, jwtSecret, turnSecret, turnHost }) {
        last_beat=now() WHERE parent_id=$1 RETURNING remaining_sec AS "remainingSec"`, [user.fam]);
   }));
 
-  // ---- Oyunlar: cevap anahtarı sunucuda kalır ----
+  // ---- Oyunlar ----
   app.post('/games/question', auth('child'), wrap(async ({ user, body }) => {
     if (!DOMAINS.includes(body.domain)) throw fail(400, 'Geçersiz alan');
     const l = await one('SELECT level FROM levels WHERE parent_id=$1 AND domain=$2', [user.fam, body.domain]);
@@ -260,17 +203,15 @@ export function createApp({ db, jwtSecret, turnSecret, turnHost }) {
     const client = await db.connect();
     try {
       await client.query('BEGIN');
-      // Soruyu tek seferde tüket: aynı soru iki kez puan getirmesin
       const l = (await client.query(
         `UPDATE levels l SET pending=NULL FROM (SELECT * FROM levels WHERE parent_id=$1 AND domain=$2 FOR UPDATE) old
          WHERE l.parent_id=$1 AND l.domain=$2 AND old.pending IS NOT NULL
          RETURNING old.level, old.correct_run, old.pending`, [user.fam, domain])).rows[0];
       if (!l) throw fail(409, 'Aktif soru yok');
       const correct = l.pending.answer === choice;
-      const day = today();
       await client.query(
         `UPDATE children c SET remaining_sec = p.daily_limit*60, usage_day=$2 FROM parents p
-         WHERE c.parent_id=$1 AND p.id=$1 AND c.usage_day <> $2`, [user.fam, day]);
+         WHERE c.parent_id=$1 AND p.id=$1 AND c.usage_day <> $2`, [user.fam, today()]);
       const c = (await client.query('SELECT study_group, streak FROM children WHERE parent_id=$1 FOR UPDATE', [user.fam])).rows[0];
       const next = step({ level: l.level, correctRun: l.correct_run }, correct, c.study_group);
       await client.query('UPDATE levels SET level=$1,correct_run=$2 WHERE parent_id=$3 AND domain=$4', [next.level, next.correctRun, user.fam, domain]);
@@ -293,9 +234,7 @@ export function createApp({ db, jwtSecret, turnSecret, turnHost }) {
     }
   }));
 
-  // KVKK Veri Minimizasyonu: Sunucuda sesli/görüntülü kayıt tutulmaz.
-
-  // ---- Pilot ölçümleri ----
+  // ---- Pilot ölçümleri & STUN/TURN ----
   app.post('/metrics/call', auth('child'), wrap(async ({ user, body }) => {
     await db.query('INSERT INTO call_metrics(parent_id,initiate_ms,setup_ms) VALUES($1,$2,$3)',
       [user.fam, intIn(body.initiateMs, 0, 3_600_000), intIn(body.setupMs, 0, 120_000)]);
@@ -304,8 +243,6 @@ export function createApp({ db, jwtSecret, turnSecret, turnHost }) {
     attempts: (await db.query('SELECT domain,level,correct,reaction_ms,created_at FROM attempts WHERE parent_id=$1 ORDER BY id', [user.fam])).rows,
     calls: (await db.query('SELECT initiate_ms,setup_ms,created_at FROM call_metrics WHERE parent_id=$1 ORDER BY id', [user.fam])).rows,
   })));
-
-  // ---- STUN/TURN: kısa ömürlü kimlik bilgisi (coturn use-auth-secret) ----
   app.get('/ice', auth('parent', 'child', 'contact'), wrap(async ({ user }) => {
     const iceServers = [{ urls: 'stun:stun.l.google.com:19302' }];
     if (turnHost && turnSecret) {
@@ -321,67 +258,7 @@ export function createApp({ db, jwtSecret, turnSecret, turnHost }) {
     res.status(err.status ?? 500).json({ error: err.status ? err.message : 'Sunucu hatası' });
   });
 
-  // ---- WebSocket sinyalizasyon ----
   const server = http.createServer(app);
-  const wss = new WebSocketServer({ server, path: '/ws', maxPayload: 128 * 1024 });
-  const SIGNALS = ['call', 'accept', 'reject', 'offer', 'answer', 'ice', 'end'];
-  const heartbeat = setInterval(() => {
-    for (const ws of wss.clients) {
-      if (ws.isAlive === false) { ws.terminate(); continue; }
-      ws.isAlive = false;
-      ws.ping();
-    }
-  }, 30_000);
-  heartbeat.unref?.();
-  wss.on('close', () => clearInterval(heartbeat));
-
-  wss.on('connection', (ws) => {
-    let user;
-    ws.isAlive = true;
-    ws.on('pong', () => { ws.isAlive = true; });
-    const authTimer = setTimeout(() => { if (!user) ws.close(4002); }, 10_000);
-    authTimer.unref?.();
-    ws.on('message', async (raw) => {
-      try {
-        const m = JSON.parse(raw);
-        if (!user) {
-          user = await verify(m.token);
-          clearTimeout(authTimer);
-          sockets.get(key(user))?.close();
-          sockets.set(key(user), ws);
-          return ws.readyState === 1 && ws.send(JSON.stringify({ type: 'ready' }));
-        }
-        if (!SIGNALS.includes(m.type)) return;
-        // Yalnızca çocuk <-> aynı ailenin onaylı kişisi
-        let target;
-        let contactId;
-        if (user.kind === 'child') {
-          contactId = m.to;
-          const c = await one('SELECT busy,is_self FROM contacts WHERE id=$1 AND parent_id=$2', [contactId, user.fam]);
-          if (!c) return;
-          target = sockets.get(c.is_self ? key({ fam: user.fam, kind: 'parent' }) : key({ fam: user.fam, kind: 'contact', cid: contactId }));
-          if (m.type === 'call' && (c.busy || !target || target.readyState !== 1)) {
-            return ws.readyState === 1 && ws.send(JSON.stringify({ type: 'busy', from: contactId }));
-          }
-        } else {
-          if (user.kind === 'contact') contactId = user.cid;
-          else {
-            const self = await one('SELECT id FROM contacts WHERE id=$1 AND parent_id=$2 AND is_self', [m.to, user.fam]);
-            if (!self) return;
-            contactId = self.id;
-          }
-          if (m.type === 'call') return; // aramayı çocuk başlatır
-          target = sockets.get(key({ fam: user.fam, kind: 'child' }));
-        }
-        if (target?.readyState === 1) target.send(JSON.stringify({ type: m.type, from: contactId, data: m.data }));
-      } catch {
-        ws.close(4001);
-      }
-    });
-    ws.on('close', () => {
-      clearTimeout(authTimer);
-      if (user && sockets.get(key(user)) === ws) sockets.delete(key(user));
-    });
-  });
+  attachWsSignaling({ server, sockets, key, one, verify });
   return server;
 }
