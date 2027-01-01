@@ -17,6 +17,8 @@ const JSON_FILES = [
   'backend/package.json',
   'frontend/package.json',
   'tests/package.json',
+  'kidcont/server/package.json',
+  'kidcont/mobile/package.json',
   'docs/postman_collection.json',
   'frontend/public/manifest.json',
 ];
@@ -25,6 +27,8 @@ const PACKAGE_FILES = [
   'backend/package.json',
   'frontend/package.json',
   'tests/package.json',
+  'kidcont/server/package.json',
+  'kidcont/mobile/package.json',
 ];
 
 const FORBIDDEN_SDKS = [
@@ -53,6 +57,7 @@ const FORBIDDEN_SDKS = [
 const FORBIDDEN_SCHEMA_PATTERNS = [
   { regex: /\bBytes\b/, label: 'Binary media column (Bytes)' },
   { regex: /\b(videoUrl|audioUrl|recordingUrl|audioBlob|videoBlob)\b/i, label: 'Media recording field' },
+  { regex: /\b(voice_notes|audio\s+TEXT|video\s+TEXT)\b/i, label: 'Server-side audio/video recording table or column' },
   { regex: /\b(tcKimlik|nationalId|phoneNumber|gpsLocation)\b/i, label: 'Forbidden PII field' },
 ];
 
@@ -110,10 +115,12 @@ for (const [relPath, pkg] of parsedPackages.entries()) {
   }
 }
 
-// 3. Static source hygiene in backend/src and frontend/src
+// 3. Static source hygiene in backend/src, frontend/src, and kidcont/
 const sourceFiles = [
   ...collectSourceFiles(path.join(ROOT_DIR, 'backend/src')),
   ...collectSourceFiles(path.join(ROOT_DIR, 'frontend/src')),
+  ...collectSourceFiles(path.join(ROOT_DIR, 'kidcont/server/src')),
+  ...collectSourceFiles(path.join(ROOT_DIR, 'kidcont/mobile/src')),
 ];
 for (const filePath of sourceFiles) {
   const relPath = path.relative(ROOT_DIR, filePath).replace(/\\/g, '/');
@@ -125,12 +132,13 @@ for (const filePath of sourceFiles) {
   }
 }
 
-// 4. Static KVKK Prisma schema check
-const schemaRel = 'backend/prisma/schema.prisma';
-const schemaPath = path.join(ROOT_DIR, schemaRel);
-let schemaChecked = false;
-if (fs.existsSync(schemaPath)) {
-  schemaChecked = true;
+// 4. Static KVKK schema check (Prisma + KidCont SQL)
+const SCHEMA_FILES = ['backend/prisma/schema.prisma', 'kidcont/server/schema.sql'];
+let schemasChecked = 0;
+for (const schemaRel of SCHEMA_FILES) {
+  const schemaPath = path.join(ROOT_DIR, schemaRel);
+  if (!fs.existsSync(schemaPath)) continue;
+  schemasChecked += 1;
   const schemaContent = fs.readFileSync(schemaPath, 'utf8');
   for (const rule of FORBIDDEN_SCHEMA_PATTERNS) {
     if (rule.regex.test(schemaContent)) {
@@ -148,5 +156,5 @@ if (violations.length > 0) {
 }
 
 console.log(
-  `[QA-LINT PASS] JSON valid: ${jsonChecked} files | Tracker/Ad SDK scan: ${depsScanned} deps (0 forbidden) | Source hygiene: ${sourceFiles.length} files (0 issues) | KVKK schema: ${schemaChecked ? 'VERIFIED' : 'SKIPPED'}`
+  `[QA-LINT PASS] JSON valid: ${jsonChecked} files | Tracker/Ad SDK scan: ${depsScanned} deps (0 forbidden) | Source hygiene: ${sourceFiles.length} files (0 issues) | KVKK schemas: ${schemasChecked} VERIFIED`
 );
