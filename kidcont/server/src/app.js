@@ -293,23 +293,7 @@ export function createApp({ db, jwtSecret, turnSecret, turnHost }) {
     }
   }));
 
-  // ---- Sesli not ----
-  app.post('/voice-notes', auth('child'), largeJson, wrap(async ({ user, body }) => {
-    const contactId = idParam(body.contactId);
-    if (typeof body.audio !== 'string' || !body.audio.startsWith('data:audio/') || body.audio.length > 2_000_000) throw fail(400, 'Geçersiz ses');
-    if (!(await one('SELECT 1 FROM contacts WHERE id=$1 AND parent_id=$2', [contactId, user.fam]))) throw fail(404, 'Kişi yok');
-    await db.query('INSERT INTO voice_notes(parent_id,contact_id,audio) VALUES($1,$2,$3)', [user.fam, contactId, body.audio]);
-    notify(user.fam);
-  }));
-  app.get('/voice-notes', auth('parent', 'contact'), wrap(async ({ user }) =>
-    (await db.query(
-      `SELECT id,contact_id,audio,created_at FROM voice_notes WHERE parent_id=$1 AND ($2::int IS NULL OR contact_id=$2) ORDER BY id DESC LIMIT 20`,
-      [user.fam, user.kind === 'contact' ? user.cid : null])).rows));
-  app.delete('/voice-notes/:id', auth('parent', 'contact'), wrap(async ({ user, params }) => {
-    const r = await db.query('DELETE FROM voice_notes WHERE id=$1 AND parent_id=$2 AND ($3::int IS NULL OR contact_id=$3)',
-      [idParam(params.id), user.fam, user.kind === 'contact' ? user.cid : null]);
-    if (!r.rowCount) throw fail(404, 'Sesli not yok');
-  }));
+  // KVKK Veri Minimizasyonu: Sunucuda sesli/görüntülü kayıt tutulmaz.
 
   // ---- Pilot ölçümleri ----
   app.post('/metrics/call', auth('child'), wrap(async ({ user, body }) => {

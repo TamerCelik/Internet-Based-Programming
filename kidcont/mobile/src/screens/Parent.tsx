@@ -1,7 +1,5 @@
-import { createAudioPlayer } from 'expo-audio';
-import { File, Paths } from 'expo-file-system';
 import * as ImagePicker from 'expo-image-picker';
-import { useEffect, useRef, useState } from 'react';
+import { useEffect, useState } from 'react';
 import { Alert, Modal, ScrollView, Share, View } from 'react-native';
 import QRCode from 'react-native-qrcode-svg';
 import { api, claimCode, type Contact, type Domain, type Session, type State } from '../api';
@@ -16,15 +14,12 @@ const AREAS: [Domain, string, string][] = [
   ['logic', '🧩 Mantık Yürütme & Örüntü', brand.mint],
   ['language', '🗣️ Dil & Kavram Eşleştirme', brand.sun],
 ];
-type Note = { id: number; contact_id: number; audio: string; created_at: string };
-
-// Ebeveyn paneli ve aile üyesi ekranı (gelen arama + sesli notlar)
+// Ebeveyn paneli ve aile üyesi ekranı (gelen arama + KVKK uyumlu takip)
 export function Parent({ session, onSession }: { session: Session; onSession: (s: Session | null) => void }) {
   const { c, mode, setMode } = useTheme();
   const member = session.kind === 'contact';
   const token = session.token;
   const [state, setState] = useState<State | null>(null);
-  const [notes, setNotes] = useState<Note[]>([]);
   const [tab, setTab] = useState(0);
   const [qr, setQr] = useState<{ code: string; title: string } | null>(null);
   const [pin, setPin] = useState('');
@@ -33,7 +28,6 @@ export function Parent({ session, onSession }: { session: Session; onSession: (s
   const load = async () => {
     try {
       setState(await api<State>('/state', { token }));
-      setNotes(await api<Note[]>('/voice-notes', { token }));
     } catch (e: any) {
       if (e.status === 401) onSession(null);
       else showError(e);
@@ -55,34 +49,6 @@ export function Parent({ session, onSession }: { session: Session; onSession: (s
   if (call.status === 'calling' || call.status === 'connected')
     return <CallView call={call} title={state.childName} host={false} onClose={call.end} />;
 
-  const playerRef = useRef<ReturnType<typeof createAudioPlayer> | null>(null);
-  useEffect(() => () => { try { playerRef.current?.remove(); } catch {} }, []);
-  const play = (n: Note) => {
-    try {
-      const b64 = n.audio.split(',')[1];
-      if (!b64) throw new Error('Geçersiz ses verisi');
-      const file = new File(Paths.cache, `note-${n.id}.m4a`);
-      file.create({ overwrite: true });
-      file.write(b64, { encoding: 'base64' });
-      try { playerRef.current?.remove(); } catch {}
-      const player = createAudioPlayer(file.uri);
-      playerRef.current = player;
-      player.play();
-    } catch (e) { showError(e); }
-  };
-  const voiceNotes = (
-    <Card>
-      <T size={18} bold>🎙️ Sesli Notlar</T>
-      {notes.length === 0 && <T muted>Henüz not yok.</T>}
-      {notes.map((n) => (
-        <Row key={n.id}>
-          <T style={{ flex: 1 }}>{state.contacts.find((x) => x.id === n.contact_id)?.name} • {new Date(n.created_at).toLocaleString('tr-TR')}</T>
-          <Btn title="▶" onPress={() => play(n)} />
-          <Btn title="✕" outline onPress={() => act(() => api(`/voice-notes/${n.id}`, { method: 'DELETE', token }))} />
-        </Row>
-      ))}
-    </Card>
-  );
   const incoming = (
     <Modal visible={call.status === 'incoming'} transparent animationType="fade">
       <View style={{ flex: 1, justifyContent: 'center', padding: 24, backgroundColor: '#000a' }}>
@@ -104,7 +70,6 @@ export function Parent({ session, onSession }: { session: Session; onSession: (s
         <T size={22} bold>Merhaba {me?.name} 👋</T>
         <T muted>{state.childName} sizi aradığında bu ekran çalar. Uygulamayı açık tutun.</T>
         {me && <Btn title={me.busy ? '⏳ Meşgul' : '🟢 Müsait'} color={me.busy ? brand.sun : brand.green} onPress={() => act(() => api(`/contacts/${me.id}`, { method: 'PATCH', token, body: { busy: !me.busy } }))} />}
-        {voiceNotes}
         <Btn title="Bu cihazın eşleşmesini kaldır" outline onPress={() => onSession(null)} />
       </ScrollView>
     );
@@ -154,7 +119,6 @@ export function Parent({ session, onSession }: { session: Session; onSession: (s
               ))}
               <Btn title="📤 Pilot Verisini Dışa Aktar" outline onPress={() => act(async () => Share.share({ message: JSON.stringify(await api('/metrics/export', { token })) }))} />
             </Card>
-            {voiceNotes}
           </>
         )}
 
@@ -243,7 +207,7 @@ export function Parent({ session, onSession }: { session: Session; onSession: (s
               <T size={18} bold>KVKK & Veri Güvenliği</T>
               <T>✅ Görüşmeler WebRTC ile şifrelenir, sunucuda kaydedilmez.</T>
               <T>✅ Reklam ve üçüncü parti takip SDK'sı yoktur.</T>
-              <T>✅ Sesli notlar siz silene kadar sunucuda saklanır.</T>
+              <T>✅ 6698 sayılı KVKK gereği sunucuda hiçbir sesli veya görüntülü kayıt saklanmaz.</T>
               <Btn title="Hesabımı ve tüm verileri sil" color={brand.coral} onPress={() => Alert.alert('Tüm veriler silinecek', 'Bu işlem geri alınamaz.', [{ text: 'Vazgeç' }, { text: 'Sil', style: 'destructive', onPress: async () => { try { await api('/me', { method: 'DELETE', token }); onSession(null); } catch (e) { showError(e); } } }])} />
             </Card>
             <Btn title="🚪 Oturumu Kapat" outline onPress={() => onSession(null)} />

@@ -54,13 +54,7 @@ CREATE TABLE IF NOT EXISTS pairing_codes (
   contact_id INT REFERENCES contacts(id) ON DELETE CASCADE,
   expires_at TIMESTAMPTZ NOT NULL
 );
-CREATE TABLE IF NOT EXISTS voice_notes (
-  id SERIAL PRIMARY KEY,
-  parent_id INT REFERENCES parents(id) ON DELETE CASCADE,
-  contact_id INT REFERENCES contacts(id) ON DELETE CASCADE,
-  audio TEXT NOT NULL,
-  created_at TIMESTAMPTZ NOT NULL DEFAULT now()
-);
+-- KVKK Veri Minimizasyonu: Sunucuda ses veya görüntü kaydı kesinlikle tutulmaz.
 -- Pilot ölçümü: arama başlatma ve kurulum süreleri (içerik kaydedilmez)
 CREATE TABLE IF NOT EXISTS call_metrics (
   id SERIAL PRIMARY KEY,
