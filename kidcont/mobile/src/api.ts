@@ -1,7 +1,12 @@
 import * as SecureStore from 'expo-secure-store';
 
-// Derlemeden önce .env içine sunucu adresini yazın
-export const API_URL = process.env.EXPO_PUBLIC_API_URL ?? 'http://10.0.2.2:3000';
+// Üretim derlemelerinde yalnızca HTTPS/TLS sunucu adresi zorunludur; HTTP fallback sadece geliştirme modunda aktiftir.
+const rawApiUrl = process.env.EXPO_PUBLIC_API_URL?.trim();
+const isDev = typeof __DEV__ !== 'undefined' ? __DEV__ : process.env.NODE_ENV !== 'production';
+if (!isDev && (!rawApiUrl || !rawApiUrl.startsWith('https://'))) {
+  throw new Error('Production builds require an HTTPS EXPO_PUBLIC_API_URL');
+}
+export const API_URL = rawApiUrl || 'http://10.0.2.2:3000';
 
 export type Session = { kind: 'parent' | 'child' | 'contact'; token: string; contactId?: number };
 export type Contact = {

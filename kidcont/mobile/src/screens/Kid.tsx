@@ -1,5 +1,3 @@
-import { AudioModule, RecordingPresets, setAudioModeAsync, useAudioRecorder } from 'expo-audio';
-import { File } from 'expo-file-system';
 import * as Speech from 'expo-speech';
 import { useEffect, useRef, useState } from 'react';
 import { AppState, BackHandler, Modal, Pressable, ScrollView, Text, View } from 'react-native';
@@ -105,7 +103,7 @@ export function Kid({ session, onSession, onExit, deepCall, clearDeepCall }: {
   if (inCall || screen === 'solo')
     body = <CallView call={call} host title={inCall ? `${person?.name}${call.status === 'calling' ? ' aranıyor…' : ''}` : 'Bilge Baykuş'} onClose={home} />;
   else if (screen === 'games') body = <Games token={token} state={state} onChange={load} />;
-  else if (call.status === 'busy' && person) body = <Busy token={token} person={person} play={() => { call.end(); setScreen('games'); }} back={home} />;
+  else if (call.status === 'busy' && person) body = <Busy person={person} play={() => { call.end(); setScreen('games'); }} draw={() => { call.end(); setScreen('solo'); }} back={home} />;
   else if (timeUp)
     body = (
       <ScrollView contentContainerStyle={{ padding: 20, gap: 14 }}>
@@ -177,54 +175,16 @@ function Contacts({ list, dial }: { list: Contact[]; dial: (c: Contact) => void 
   );
 }
 
-// Akıllı bekleme modu: sesli not veya oyun
-function Busy({ token, person, play, back }: { token: string; person: Contact; play: () => void; back: () => void }) {
-  const recorder = useAudioRecorder(RecordingPresets.LOW_QUALITY);
-  const [recording, setRecording] = useState(false);
-  const [sent, setSent] = useState(false);
-  const timer = useRef<ReturnType<typeof setTimeout>>(undefined);
-
-  async function send() {
-    clearTimeout(timer.current);
-    let uri: string | null = null;
-    try {
-      await recorder.stop();
-      setRecording(false);
-      uri = recorder.uri ?? null;
-      if (!uri) throw new Error('Ses kaydı bulunamadı');
-      const audio = `data:audio/mp4;base64,${await new File(uri).base64()}`;
-      await api('/voice-notes', { token, body: { contactId: person.id, audio } });
-      setSent(true);
-    } catch (e) {
-      showError(e);
-    } finally {
-      if (uri) {
-        try { new File(uri).delete(); } catch {}
-      }
-    }
-  }
-  async function start() {
-    try {
-      if (!(await AudioModule.requestRecordingPermissionsAsync()).granted) return;
-      await setAudioModeAsync({ allowsRecording: true, playsInSilentMode: true });
-      await recorder.prepareToRecordAsync();
-      recorder.record();
-      setRecording(true);
-      timer.current = setTimeout(send, 15_000);
-    } catch (e) { showError(e); }
-  }
-  useEffect(() => () => {
-    clearTimeout(timer.current);
-    try { recorder.stop(); } catch {}
-  }, []);
-
+// Akıllı bekleme modu (KVKK uyumlu: sunucuda ses kaydı tutulmaz, dikkat/hafıza ve çizim etkinliği sunulur)
+function Busy({ person, play, draw, back }: { person: Contact; play: () => void; draw: () => void; back: () => void }) {
   return (
     <ScrollView contentContainerStyle={{ padding: 20, gap: 14 }}>
       <Card style={{ alignItems: 'center', borderColor: brand.sun, borderWidth: 2 }}>
         <T bold color={brand.sun}>⏳ {person.name} Şu An Kısa Bir İşle Meşgul</T>
         <T size={24} bold>Merak Etme! Sana Geri Dönecek 🦉</T>
-        <Btn title={sent ? '❤️ Sesli notun gönderildi' : recording ? '⏹️ Bitir ve Gönder' : '🎙️ Sesli Not Bırak'} color={brand.coral} disabled={sent} onPress={recording ? send : start} />
+        <T muted style={{ textAlign: 'center' }}>Beklerken eğlenceli bir zekâ oyunu oynayabilir veya çizim yapabilirsin!</T>
         <Btn title="🧩 Zekâ Oyunu Oyna" color={brand.green} onPress={play} />
+        <Btn title="🎨 Çizim & Hikâye" color={brand.sun} onPress={draw} />
         <Btn title="🏠 Ana Ekran" outline onPress={back} />
       </Card>
     </ScrollView>

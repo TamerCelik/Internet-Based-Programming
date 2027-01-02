@@ -1,4 +1,8 @@
-# KidCont
+# KidCont (Android Native Kiosk & Widget Mobil Prototipi)
+
+> **Mimari Konumlandırma:** Bu dizin (`kidcont/`), ana teslimat olan tam testli `backend/` + `frontend/` PWA platformuna ek olarak Android LockTask (kiosk) ve ana ekran widget kabiliyetlerini doğrulamak üzere geliştirilen **bağımsız mobil prototip** yığınıdır.
+>
+> **KVKK Veri Minimizasyonu:** Sunucu tarafında hiçbir sesli veya görüntülü kayıt (`voice_notes` vb.) tutulmaz; `helmet`, `cors` ve üretimde HTTPS/TLS zorunluluğu aktiftir.
 
 React Native (Expo) uygulaması, Node.js (Express) sunucusu, PostgreSQL, WebSocket sinyalizasyon, WebRTC ve coturn.
 

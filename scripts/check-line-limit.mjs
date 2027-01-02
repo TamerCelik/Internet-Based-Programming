@@ -8,7 +8,16 @@ import path from 'node:path';
 
 const MAX_LINES = 300;
 const ROOT_DIR = process.cwd();
-const TARGET_DIRS = ['backend/src', 'backend/prisma', 'frontend/src', 'tests', 'scripts'];
+const TARGET_DIRS = [
+  'backend/src',
+  'backend/prisma',
+  'frontend/src',
+  'tests',
+  'scripts',
+  'kidcont/server/src',
+  'kidcont/server/test',
+  'kidcont/mobile/src',
+];
 const CODE_EXTENSIONS = new Set(['.ts', '.tsx', '.js', '.jsx', '.mjs', '.prisma']);
 const IGNORED_DIRS = new Set(['node_modules', 'dist', 'build', 'coverage', '.git', 'playwright-report', 'test-results']);
 
